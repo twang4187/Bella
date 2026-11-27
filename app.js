@@ -137,7 +137,6 @@
     claude: {
       id: 'claude', label: '클로드', provider: 'Anthropic', pickleId: 'coral', accent: '#BE5B41',
       role: '문구·거래·협상 정리',
-      keyHint: 'sk-ant-...', keyUrl: 'https://console.anthropic.com/settings/keys', keyUrlLabel: '키 발급',
       models: ['claude-3-5-haiku-latest', 'claude-sonnet-4-5', 'claude-3-5-sonnet-latest'],
       system: [
         "너는 '클로드'다 — 벨라의 옐로우레이디버드(1인 사업체)를 돕는 AI 팀의 문구·거래·협상 담당이다.",
@@ -153,7 +152,6 @@
     openai: {
       id: 'openai', label: '챗GPT', provider: 'OpenAI', pickleId: 'sage', accent: '#6F8163',
       role: '영어 번역·아이디어',
-      keyHint: 'sk-...', keyUrl: 'https://platform.openai.com/api-keys', keyUrlLabel: '키 발급',
       models: ['gpt-4o-mini', 'gpt-4.1-mini'],
       system: [
         "너는 '챗GPT'다 — 벨라의 사업을 돕는 AI 팀의 영어 번역·기획·아이디어 담당이다.",
@@ -169,7 +167,6 @@
     gemini: {
       id: 'gemini', label: '제미나이', provider: 'Google AI Studio', pickleId: 'butter', accent: '#C08A16',
       role: '자료·여행·정보 비교',
-      keyHint: 'AIza...', keyUrl: 'https://aistudio.google.com/apikey', keyUrlLabel: '무료 발급',
       models: ['gemini-2.5-flash', 'gemini-flash-latest'],
       system: [
         "너는 '제미나이'다 — 벨라의 AI 팀에서 자료·여행·정보 비교를 맡는다.",
