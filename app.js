@@ -51,12 +51,49 @@
     },
   };
 
+  /* The four AI teammates of the atelier. Each keeps its own status chip, current
+     task and speech lines, so it stays itself even when it wanders into another room.
+     sprite ids are the figurine art only — the figures themselves never change. */
   const DEFAULT_PICKLES = [
-    { id: 'host', name: '벨라', glyph: 'ㅂ', color: 'cobalt', role: '호스트 어시스턴트', sprite: 'bella', defaultPhoto: './bella-photo.jpg', host: true, x: 30.5, y: 36.6, room: 'studio' },
-    { id: 'coral', name: '코랄', glyph: 'ㅇ', color: 'terracotta', role: '살롱 리드', sprite: 'coral', host: false, x: 52.6, y: 33, room: 'salon' },
-    { id: 'sage', name: '세이지', glyph: 'ㅁ', color: 'sage', role: '리서치 · 디자인', sprite: 'sage', host: false, x: 27.5, y: 92, room: 'lab' },
-    { id: 'butter', name: '버터', glyph: 'ㅅ', color: 'mustard', role: '에스프레소 · 운영', sprite: 'butter', host: false, x: 67.5, y: 88, room: 'bar' },
+    {
+      id: 'host', name: '벨라', glyph: 'ㅂ', color: 'cobalt', role: '피클 · 실행 총괄',
+      sprite: 'bella', defaultPhoto: './bella-photo.jpg', host: true, x: 30.5, y: 36.6, room: 'studio',
+      statuses: ['실행 담당'],
+      tasks: ['메일·캘린더·예약·전화·피클 전달 처리 중', '메일함 확인하고 회신 초안 잡는 중', '캘린더 일정 맞추고 예약 확정 중', '전화 문의 받아서 결과 전달 중'],
+      phrases: ['메일함이랑 캘린더는 제가 챙길게요.', '예약이나 전화 문의는 바로 움직일게요!'],
+    },
+    {
+      id: 'coral', name: '클로드', glyph: 'ㅋ', color: 'terracotta', role: '문구·거래·협상 정리',
+      sprite: 'coral', host: false, x: 52.6, y: 33, room: 'salon',
+      statuses: ['문구·협상'],
+      tasks: ['거래·클레임·중요한 연락 조리 있게 다듬는 중', '거래 문구 초안 다듬는 중', '클레임 답장 문구 정리 중', '거절·네고 멘트 정리 중'],
+      phrases: ['중요한 거래 문구는 제가 깔끔하게 다듬을게요.', '거절·네고 멘트도 감정 빼고 정확하게 적었어요.'],
+    },
+    {
+      id: 'sage', name: '챗GPT', glyph: 'ㅊ', color: 'sage', role: '영어 번역·아이디어',
+      sprite: 'sage', host: false, x: 27.5, y: 92, room: 'lab',
+      statuses: ['번역·기획'],
+      tasks: ['영문 메일·번역·기획 초안 작업 중', '영문 메일 번역하는 중', '아이디어 회의 초안 정리 중', '해외 메일 문구 작성 중'],
+      phrases: ['영어 번역이랑 해외 메일 문구는 저한테 넘기세요!', '아이디어 회의랑 초안 정리 끝났어요.'],
+    },
+    {
+      id: 'butter', name: '제미나이', glyph: 'ㅈ', color: 'mustard', role: '구글·자료·여행 리서치',
+      sprite: 'butter', host: false, x: 67.5, y: 88, room: 'bar',
+      statuses: ['자료·리서치'],
+      tasks: ['구글 연동 검색·여행 자료 비교 중', '구글 검색으로 최신 정보 확인 중', '여행 일정·숙소 자료 비교 중', '모은 자료 비교해서 정리 중'],
+      phrases: ['구글 검색이랑 최신 정보 비교는 제가 빨라요.', '무료 한도 넉넉하니까 부담 없이 물어보세요!'],
+    },
   ];
+
+  /* a person's own chips · task · lines win over the room's generic set */
+  function personPool(p, key) {
+    if (p && Array.isArray(p[key]) && p[key].length) return p[key];
+    const room = ROOMS[(p && p.room)] || ROOMS.studio;
+    return room[key] || ROOMS.studio[key];
+  }
+  const statusesOf = p => personPool(p, 'statuses');
+  const tasksOf = p => personPool(p, 'tasks');
+  const phrasesOf = p => personPool(p, 'phrases');
 
   const GUEST_POOL = [
     { name: '마들렌', glyph: 'ㄹ', color: 'blush', role: '스타일리스트', guestSprite: 'guest1' },
@@ -295,8 +332,8 @@
   function enterRoom(p, room, { announce = true } = {}) {
     if (!room || room === p.room) return;
     p.room = room;
-    p.status = pick(ROOMS[room].statuses);
-    p.task = pick(ROOMS[room].tasks);
+    p.status = pick(statusesOf(p));
+    p.task = pick(tasksOf(p));
     const tag = p.el && p.el.querySelector('.tt');
     if (tag) tag.textContent = p.status;
     if (announce && !p.peer) logEvent(`${p.name} 피클이 ${ROOMS[room].ko}로 이동 · ${p.status}`);
@@ -411,7 +448,7 @@
       document.addEventListener('pointerup', onUp);
     });
 
-    hit.addEventListener('dblclick', e => { e.stopPropagation(); say(p, pick((ROOMS[p.room] || ROOMS.studio).phrases)); });
+    hit.addEventListener('dblclick', e => { e.stopPropagation(); say(p, pick(phrasesOf(p))); });
   }
 
   function select(id) {
@@ -445,7 +482,7 @@
     $('#inspStatus').innerHTML = `<i></i><span>${esc(p.status || '대기 중')}</span>`;
     $('#inspStatus').style.setProperty('--accent', `var(--${room.accent})`);
     $('#inspRoom').textContent = room.ko;
-    $('#inspTask').textContent = p.task || pick(room.tasks);
+    $('#inspTask').textContent = p.task || pick(tasksOf(p));
     $('#inspLast').textContent = '방금 전';
     $('#inspectorRoomNo').textContent = room.no;
     $('#portrait').innerHTML = faceHTML(p, 'portrait__img');
@@ -1155,7 +1192,7 @@
       const pool = state.pickles.filter(p => !p.bubble || now - p.bubble.at > 7000);
       if (pool.length) {
         const p = pick(pool);
-        say(p, pick((ROOMS[p.room] || ROOMS.studio).phrases));
+        say(p, pick(phrasesOf(p)));
       }
     }
     const sel = current();
@@ -1175,16 +1212,19 @@
   function restore() {
     state.pickles = DEFAULT_PICKLES.map(p => ({
       ...p,
-      status: pick(ROOMS[p.room].statuses),
-      task: pick(ROOMS[p.room].tasks),
+      /* start each teammate on its own headline chip and task */
+      status: statusesOf(p)[0],
+      task: tasksOf(p)[0],
     }));
     const hostName = state.config.hostName;
     if (hostName) state.pickles[0].name = hostName;
     const saved = store.get('hostPos', null);
     if (saved && typeof saved.x === 'number') {
+      const own = statusesOf(state.pickles[0]);
       Object.assign(state.pickles[0], {
-        x: saved.x, y: saved.y, room: saved.room || 'studio',
-        status: saved.status || state.pickles[0].status,
+        x: saved.x, y: saved.y, room: ROOMS[saved.room] ? saved.room : 'studio',
+        /* a chip saved before the team roles changed is not shown any more */
+        status: own.indexOf(saved.status) >= 0 ? saved.status : state.pickles[0].status,
       });
     }
     const guests = store.get('guests', []);
@@ -1326,9 +1366,11 @@
       setFbStatus('ok', '연결됨 · 실시간 동기화');
     }
 
-    logEvent('합동 비서실 오픈 · 피클 네 명이 자리에 앉았어요');
-    setTimeout(() => { const h = state.pickles.find(p => p.host); if (h) say(h, '오늘은 제가 살롱 브리핑을 준비할게요.'); }, 2600);
-    setTimeout(() => { const c = state.pickles.find(p => p.id === 'coral'); if (c) say(c, '안건 세 개, 보드에 올려뒀어요.'); }, 7600);
+    logEvent('합동 비서실 오픈 · 벨라 · 클로드 · 챗GPT · 제미나이, 네 명이 자리에 앉았어요');
+    setTimeout(() => { const h = state.pickles.find(p => p.host); if (h) say(h, pick(phrasesOf(h))); }, 2600);
+    setTimeout(() => { const c = state.pickles.find(p => p.id === 'coral'); if (c) say(c, pick(phrasesOf(c))); }, 7600);
+    setTimeout(() => { const g = state.pickles.find(p => p.id === 'sage'); if (g) say(g, pick(phrasesOf(g))); }, 12600);
+    setTimeout(() => { const m = state.pickles.find(p => p.id === 'butter'); if (m) say(m, pick(phrasesOf(m))); }, 17600);
 
     setInterval(tick, 2000);
     setInterval(clock, 15000);
