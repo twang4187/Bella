@@ -92,7 +92,7 @@
         <p class="mono">SALON AGENDA</p>
         <span class="mono mono--dim" id="agendaCount">0</span>
       </div>
-      <h3 class="agenda__title">오늘의 안건</h3>
+      <h3 class="agenda__title">오늘의 안건 <span class="mono mono--dim" style="font-size:8px">AGENDA</span></h3>
       <form class="agendaform" id="agendaForm" autocomplete="off">
         <textarea id="agendaInput" rows="2" maxlength="120" placeholder="살롱에서 다룰 안건을 적어주세요"></textarea>
         <div class="agendaform__row">
@@ -100,7 +100,6 @@
           <button class="btn btn--ink" type="submit">의제 올리기</button>
         </div>
       </form>
-      <ul class="notes" id="noteList"></ul>
       <div class="io">
         <button class="io__btn" id="copySummary" title="피클·의제를 글로 정리해 복사">요약 복사</button>
         <button class="io__btn" id="copyJson" title="JSON으로 내보내기">JSON 복사</button>
@@ -113,6 +112,7 @@
           <button class="btn btn--ghost btn--sm" id="ioLoad">불러오기</button>
         </div>
       </div>
+      <ul class="notes" id="noteList"></ul>
     </section>
   </aside>
 
