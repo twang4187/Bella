@@ -1,67 +1,50 @@
 /* ══════════════════════════════════════════════════════════════
    ATELIER OFFICE — 합동 비서실
-   Photo stage + glossy clay Pickles (Korean consonants).
+   Bird's-eye studio stage + glossy 3D figurine Pickles.
    ══════════════════════════════════════════════════════════════ */
 (() => {
   'use strict';
 
   /* ───────────────────────────── palette ───────────────────────────── */
 
-  const PALETTE = {
-    cobalt: { l: '#8AA3D6', b: '#2C4A8C', d: '#152747' },
-    terracotta: { l: '#E7A38C', b: '#BE5B41', d: '#7B3322' },
-    sage: { l: '#B3C0A3', b: '#6F8163', d: '#3F4C36' },
-    mustard: { l: '#EFCF7C', b: '#C9971F', d: '#7C5A08' },
-    blush: { l: '#F0C6B7', b: '#C78472', d: '#874B3D' },
-    ink: { l: '#6D665D', b: '#2E2A26', d: '#100E0C' },
-  };
   const HEX = {
     cobalt: '#2C4A8C', terracotta: '#BE5B41', sage: '#6F8163',
     mustard: '#C08A16', blush: '#C78472', ink: '#2A2724',
   };
 
-  /* glyph geometry in a 120 × 156 box, feet at y≈138 */
-  const GLYPHS = {
-    'ㅂ': { rects: [[22, 28, 18, 106, 9], [80, 28, 18, 106, 9], [22, 28, 76, 18, 9], [22, 72, 76, 18, 9]], eyes: [[44, 108], [76, 108]], mouth: [60, 124] },
-    'ㅇ': { ring: [60, 81, 34, 17], eyes: [[48, 74], [72, 74]], mouth: [60, 94] },
-    'ㅁ': { rects: [[22, 28, 76, 18, 9], [22, 116, 76, 18, 9], [22, 28, 18, 106, 9], [80, 28, 18, 106, 9]], eyes: [[46, 92], [74, 92]], mouth: [60, 110] },
-    'ㅅ': { lines: [[60, 24, 22, 136], [60, 24, 98, 136]], eyes: [[50, 100], [70, 100]], mouth: [60, 116] },
-    'ㄱ': { rects: [[22, 28, 76, 18, 9], [80, 28, 18, 106, 9]], eyes: [[42, 102], [64, 102]], mouth: [53, 120] },
-    'ㄴ': { rects: [[22, 28, 18, 106, 9], [22, 116, 76, 18, 9]], eyes: [[44, 84], [66, 84]] },
-    'ㄷ': { rects: [[22, 28, 76, 18, 9], [22, 28, 18, 106, 9], [22, 116, 76, 18, 9]], eyes: [[46, 82], [74, 82]], mouth: [60, 100] },
-    'ㄹ': { rects: [[22, 28, 76, 18, 9], [80, 28, 18, 50, 8], [22, 58, 76, 18, 9], [22, 58, 18, 50, 8], [22, 116, 76, 18, 9]], eyes: [[44, 90], [76, 90]] },
-    'ㅎ': { rects: [[44, 24, 32, 13, 6], [24, 44, 72, 18, 9]], ring: [60, 104, 18, 15], eyes: [[55, 103], [65, 103]] },
-    'ㅈ': { rects: [[22, 28, 76, 17, 8]], lines: [[60, 46, 24, 136], [60, 46, 96, 136]], eyes: [[50, 102], [70, 102]] },
-    'ㅊ': { rects: [[50, 14, 20, 12, 6], [30, 34, 60, 15, 7]], lines: [[60, 50, 26, 136], [60, 50, 94, 136]], eyes: [[50, 104], [70, 104]] },
-    'ㅌ': { rects: [[22, 28, 76, 18, 9], [22, 70, 68, 17, 8], [22, 116, 76, 18, 9], [22, 28, 18, 106, 9]], eyes: [[46, 84], [74, 84]] },
-    'ㅍ': { rects: [[22, 28, 18, 106, 9], [80, 28, 18, 106, 9], [22, 44, 76, 16, 8], [22, 104, 76, 16, 8]], eyes: [[44, 84], [76, 84]] },
-  };
+  /* guest glyphs are only an identity token now — the art is the 3D figurine */
+  const GLYPHS = {};
+  'ㅂㅇㅁㅅㄱㄴㄷㄹㅎㅈㅊㅌㅍ'.split('').forEach(g => { GLYPHS[g] = 1; });
 
   const ROOMS = {
     studio: {
       no: '01', ko: '아틀리에 오피스', en: 'Main Studio', accent: 'cobalt',
-      zone: { x: [3, 57], y: [12, 54] }, floor: { x: [10, 50], y: [37, 52] }, home: { x: 33, y: 45 }, pin: { x: 21, y: 45 },
+      zone: { x: [11, 46], y: [7, 43] }, floor: { x: [16.5, 44.5], y: [20, 39.5] },
+      block: { x: [19, 44], y: [15, 33.5] }, home: { x: 30.5, y: 36.6 }, pin: { x: 18.6, y: 12.4 },
       statuses: ['조사 중', '브리핑 정리 중', '메일 정리 중', '일정 확인 중'],
       tasks: ['아침 브리핑 초안 정리', '이번 주 일정 조율', '고객 문의 답장 초안', '샘플 리스트 정리'],
       phrases: ['브리핑 초안 정리해둘게요.', '오늘 일정 세 건 확인했어요.', '답장 초안 잡아서 살롱에 올릴게요.', '이 메일, 제가 먼저 읽어볼게요.'],
     },
     salon: {
       no: '02', ko: '살롱', en: 'Salon · Meeting', accent: 'terracotta',
-      zone: { x: [55, 98], y: [12, 58] }, floor: { x: [56, 66], y: [30, 56] }, home: { x: 60, y: 47 }, pin: { x: 57, y: 37 },
+      zone: { x: [48, 93], y: [7, 44] }, floor: { x: [49, 58.2], y: [17, 43] },
+      block: { x: [57.2, 80], y: [13, 42] }, home: { x: 52.6, y: 33 }, pin: { x: 52.2, y: 11.2 },
       statuses: ['회의 중', '안건 정리 중', '브리핑 중'],
       tasks: ['살롱 안건 세 개 정리', '주간 브리핑 준비', '다음 주 계획 맞추기'],
       phrases: ['15분 뒤 살롱에서 브리핑 시작할게요.', '안건은 세 개로 줄였어요.', '여기 앉아서 같이 정리해요.'],
     },
     lab: {
       no: '03', ko: '디자인 랩', en: 'Design Lab', accent: 'sage',
-      zone: { x: [1, 46], y: [46, 96] }, floor: { x: [18, 44], y: [56, 90] }, home: { x: 31, y: 72 }, pin: { x: 27, y: 86 },
+      zone: { x: [10, 45], y: [44, 97] }, floor: { x: [13.5, 42], y: [58, 93] },
+      block: { x: [18.5, 37.5], y: [63, 88] }, home: { x: 27.5, y: 92 }, pin: { x: 14.2, y: 47.4 },
       statuses: ['리서치 중', '스케치 중', '무드보드 작업 중'],
       tasks: ['무드보드 4안 비교', '레퍼런스 스크랩', '샘플 컬러 매칭', '룩북 초안 스케치'],
       phrases: ['무드보드 네 안 비교 중이에요.', '레퍼런스 열두 개 모았어요.', '이 컬러 조합, 꽤 좋아요.', '스케치 두 장 더 그려볼게요.'],
     },
     bar: {
       no: '04', ko: '에스프레소 바', en: 'Espresso Bar', accent: 'mustard',
-      zone: { x: [44, 99], y: [46, 96] }, floor: { x: [46, 64], y: [58, 90] }, home: { x: 52, y: 78 }, pin: { x: 58, y: 86 },
+      zone: { x: [45, 93], y: [44, 97] }, floor: { x: [51, 88], y: [78.5, 91] },
+      block: { x: [56.5, 84], y: [51, 80] }, home: { x: 67.5, y: 88 }, pin: { x: 50.7, y: 50.9 },
       statuses: ['에스프레소 타임', '휴식 중', '생각 정리 중'],
       tasks: ['에스프레소 한 잔', '잠깐 숨 고르기', '다음 안건 구상'],
       phrases: ['에스프레소 한 잔 하고 올게요.', '여기서 잠깐 숨 고르는 중.', '다음 안건은 바에서 생각해요.'],
@@ -69,21 +52,21 @@
   };
 
   const DEFAULT_PICKLES = [
-    { id: 'host', name: '벨라', glyph: 'ㅂ', color: 'cobalt', role: '호스트 어시스턴트', accessory: 'glasses', host: true, x: 33, y: 45, room: 'studio' },
-    { id: 'coral', name: '코랄', glyph: 'ㅇ', color: 'terracotta', role: '일정 매니저', accessory: 'beret', x: 60, y: 47, room: 'salon' },
-    { id: 'sage', name: '세이지', glyph: 'ㅁ', color: 'sage', role: '리서치 파트너', accessory: 'sprig', x: 31, y: 74, room: 'lab' },
-    { id: 'butter', name: '버터', glyph: 'ㅅ', color: 'mustard', role: '바리스타', accessory: 'cup', x: 52, y: 80, room: 'bar' },
+    { id: 'host', name: '벨라', glyph: 'ㅂ', color: 'cobalt', role: '호스트 어시스턴트', sprite: 'bella', defaultPhoto: './bella-photo.jpg', host: true, x: 30.5, y: 36.6, room: 'studio' },
+    { id: 'coral', name: '코랄', glyph: 'ㅇ', color: 'terracotta', role: '살롱 리드', sprite: 'coral', host: false, x: 52.6, y: 33, room: 'salon' },
+    { id: 'sage', name: '세이지', glyph: 'ㅁ', color: 'sage', role: '리서치 · 디자인', sprite: 'sage', host: false, x: 27.5, y: 92, room: 'lab' },
+    { id: 'butter', name: '버터', glyph: 'ㅅ', color: 'mustard', role: '에스프레소 · 운영', sprite: 'butter', host: false, x: 67.5, y: 88, room: 'bar' },
   ];
 
   const GUEST_POOL = [
-    { name: '마들렌', glyph: 'ㄹ', color: 'blush', role: '스타일리스트', accessory: 'beret' },
-    { name: '시엘', glyph: 'ㅎ', color: 'cobalt', role: '카피 라이터', accessory: 'glasses' },
-    { name: '누아', glyph: 'ㄷ', color: 'ink', role: '큐레이터', accessory: 'shades' },
-    { name: '리넨', glyph: 'ㅍ', color: 'mustard', role: '일정 매니저', accessory: 'cup' },
-    { name: '올리브', glyph: 'ㄴ', color: 'sage', role: '리서치 파트너', accessory: 'glasses' },
-    { name: '카멜', glyph: 'ㅌ', color: 'terracotta', role: '바이어', accessory: 'beret' },
-    { name: '페퍼', glyph: 'ㅈ', color: 'ink', role: '에디터', accessory: 'shades' },
-    { name: '모스', glyph: 'ㄱ', color: 'sage', role: '포토그래퍼', accessory: 'cup' },
+    { name: '마들렌', glyph: 'ㄹ', color: 'blush', role: '스타일리스트', guestSprite: 'guest1' },
+    { name: '시엘', glyph: 'ㅎ', color: 'cobalt', role: '카피 라이터', guestSprite: 'guest3' },
+    { name: '누아', glyph: 'ㄷ', color: 'ink', role: '큐레이터', guestSprite: 'guest2' },
+    { name: '리넨', glyph: 'ㅍ', color: 'mustard', role: '일정 매니저', guestSprite: 'guest4' },
+    { name: '올리브', glyph: 'ㄴ', color: 'sage', role: '리서치 파트너', guestSprite: 'guest3' },
+    { name: '카멜', glyph: 'ㅌ', color: 'terracotta', role: '바이어', guestSprite: 'guest1' },
+    { name: '페퍼', glyph: 'ㅈ', color: 'ink', role: '에디터', guestSprite: 'guest2' },
+    { name: '모스', glyph: 'ㄱ', color: 'sage', role: '포토그래퍼', guestSprite: 'guest4' },
   ];
 
   /* ───────────────────────────── helpers ───────────────────────────── */
@@ -110,123 +93,66 @@
 
   /* ───────────────────────────── character art ───────────────────────────── */
 
-  function gradientStops(pal) {
-    return `<stop offset="0" stop-color="${pal.l}"/><stop offset=".42" stop-color="${pal.b}"/><stop offset="1" stop-color="${pal.d}"/>`;
+  /* 3D figurine sprites, normalised to a 336 × 560 canvas with the soles at y 552 */
+  const SPRITES = {
+    bella: { src: './figures/bella.png', face: './figures/bella-face.png', head: { x: 170, y: 98.7, r: 46.8 } },
+    coral: { src: './figures/coral.png', face: './figures/coral-face.png', head: { x: 178, y: 85.6, r: 45 } },
+    sage: { src: './figures/sage.png', face: './figures/sage-face.png', head: { x: 172, y: 107.2, r: 49.6 } },
+    butter: { src: './figures/butter.png', face: './figures/butter-face.png', head: { x: 161, y: 117.7, r: 46.8 } },
+    guest1: { src: './figures/guest1.png', face: './figures/guest1-face.png', head: { x: 172, y: 142.4, r: 43.4 } },
+    guest2: { src: './figures/guest2.png', face: './figures/guest2-face.png', head: { x: 165, y: 67.6, r: 37.2 } },
+    guest3: { src: './figures/guest3.png', face: './figures/guest3-face.png', head: { x: 174, y: 108.4, r: 39.7 } },
+    guest4: { src: './figures/guest4.png', face: './figures/guest4-face.png', head: { x: 184, y: 100.5, r: 47.1 } },
+  };
+  const SPRITE_W = 336, SPRITE_H = 560;
+  const PICKLE_W = 168, PICKLE_H = 218;
+  const SPRITE_RENDER_W = PICKLE_H * (SPRITE_W / SPRITE_H);
+
+  const GUEST_SPRITES = ['guest1', 'guest2', 'guest3', 'guest4'];
+
+  function spriteKey(p) {
+    if (p.sprite && SPRITES[p.sprite]) return p.sprite;
+    if (p.id === 'host') return 'bella';
+    if (SPRITES[p.id]) return p.id;
+    const i = Math.max(0, GUEST_SPRITES.indexOf(p.guestSprite || ''));
+    return GUEST_SPRITES[(i + (p.seed || 0)) % GUEST_SPRITES.length];
   }
 
-  function barMarkup(cx, cy, w, h, rx, angle, grad, blur) {
-    const hw = w / 2, hh = h / 2;
-    const hi = Math.max(3, h * 0.26), lw = 3;
-    return `<g transform="translate(${cx} ${cy}) rotate(${angle || 0})">
-      <rect x="${-hw + 1.4}" y="${-hh + 2.6}" width="${w}" height="${h}" rx="${rx}" fill="#20180F" opacity=".22" filter="url(#${blur})"/>
-      <rect x="${-hw}" y="${-hh}" width="${w}" height="${h}" rx="${rx}" fill="url(#${grad})"/>
-      <rect x="${-hw + 3}" y="${-hh + 3}" width="${Math.max(3, w - 6)}" height="${hi}" rx="${Math.min(rx, hi / 2)}" fill="#FFFFFF" opacity=".38" filter="url(#${blur})"/>
-      <rect x="${-hw + 3}" y="${hh - h * 0.30}" width="${Math.max(3, w - 6)}" height="${h * 0.24}" rx="${Math.min(rx, h * 0.12)}" fill="#1A120A" opacity=".20" filter="url(#${blur})"/>
-      <rect x="${-hw + 2}" y="${-hh + 6}" width="${lw}" height="${Math.max(3, h - 12)}" rx="${lw / 2}" fill="#FFFFFF" opacity=".26" filter="url(#${blur})"/>
-      <rect x="${-hw + 4}" y="${hh - 4.5}" width="${Math.max(4, w - 8)}" height="2" rx="1" fill="#1A120A" opacity=".18" filter="url(#${blur})"/>
-    </g>`;
+  function spriteOf(p) {
+    return SPRITES[spriteKey(p)];
   }
 
-  function lineMarkup(x1, y1, x2, y2, t, grad, blur) {
-    const dx = x2 - x1, dy = y2 - y1;
-    const len = Math.hypot(dx, dy);
-    const angle = Math.atan2(dy, dx) * 180 / Math.PI;
-    return barMarkup((x1 + x2) / 2, (y1 + y2) / 2, len, t, t / 2, angle, grad, blur);
+  /* photos live in localStorage under atelier.photos — { [pickleId]: dataURL } */
+  const photos = () => (store.get('photos', {}) || {});
+
+  function photoOf(p) {
+    const all = photos();
+    if (Object.prototype.hasOwnProperty.call(all, p.id)) return all[p.id] || null;
+    return p.defaultPhoto || null;
   }
 
-  function eyeMarkup(x, y, r) {
-    const rx = r * 0.78, ry = r;
-    return `<g>
-      <ellipse cx="${x}" cy="${y + 1.5}" rx="${rx + 1.6}" ry="${ry + 1.4}" fill="#000" opacity=".16"/>
-      <ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#17130F"/>
-      <ellipse cx="${x - rx * 0.32}" cy="${y - ry * 0.34}" rx="${rx * 0.36}" ry="${ry * 0.3}" fill="#FFFDF8" opacity=".95"/>
-      <ellipse cx="${x + rx * 0.2}" cy="${y + ry * 0.42}" rx="${rx * 0.2}" ry="${ry * 0.16}" fill="#FFFDF8" opacity=".35"/>
-    </g>`;
+  function faceHTML(p, cls) {
+    const photo = photoOf(p);
+    const src = photo || spriteOf(p).face;
+    return `<img class="${cls}" src="${esc(src)}" alt="" draggable="false">`;
   }
 
-  function accessoryMarkup(p, eyes, pal) {
-    const [e1, e2] = eyes;
-    switch (p.accessory) {
-      case 'glasses':
-        return `<g fill="none" stroke="#26211C" stroke-width="1.7" opacity=".9" stroke-linecap="round">
-          <circle cx="${e1[0]}" cy="${e1[1]}" r="10.5"/><circle cx="${e2[0]}" cy="${e2[1]}" r="10.5"/>
-          <path d="M${e1[0] + 10.5} ${e1[1] - 1}H${e2[0] - 10.5}"/>
-          <path d="M${e1[0] - 10} ${e1[1] - 3}l-7-4M${e2[0] + 10} ${e2[1] - 3}l7-4"/>
-        </g>`;
-      case 'beret':
-        return `<g transform="rotate(-9 60 30)">
-          <ellipse cx="58" cy="31" rx="40" ry="16" fill="url(#beretGrad)"/>
-          <ellipse cx="58" cy="27" rx="32" ry="10" fill="#fff" opacity=".14"/>
-          <ellipse cx="58" cy="38" rx="40" ry="7" fill="#000" opacity=".10"/>
-          <path d="M58 17v-8" stroke="#241C17" stroke-width="2.6" stroke-linecap="round"/>
-          <circle cx="58" cy="7" r="3.6" fill="#241C17"/>
-        </g>`;
-      case 'shades':
-        return `<g>
-          <rect x="${e1[0] - 13}" y="${e1[1] - 8}" width="26" height="15" rx="7" fill="#17130F"/>
-          <rect x="${e2[0] - 13}" y="${e2[1] - 8}" width="26" height="15" rx="7" fill="#17130F"/>
-          <path d="M${e1[0] + 13} ${e1[1] - 1}h${e2[0] - e1[0] - 26}" stroke="#17130F" stroke-width="3.4"/>
-          <rect x="${e1[0] - 8}" y="${e1[1] - 5.5}" width="9" height="3" rx="1.5" fill="#FFFDF8" opacity=".3"/>
-          <rect x="${e2[0] - 8}" y="${e2[1] - 5.5}" width="9" height="3" rx="1.5" fill="#FFFDF8" opacity=".3"/>
-        </g>`;
-      case 'sprig':
-        return `<g transform="translate(31 33) rotate(-14)">
-          <path d="M0 2C-7-8-3-20 6-25" stroke="#46583A" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-          <ellipse cx="-5" cy="-8" rx="7.5" ry="4" fill="#7B8B6C" transform="rotate(-32 -5 -8)"/>
-          <ellipse cx="5" cy="-17" rx="7.5" ry="4" fill="#93A47F" transform="rotate(24 5 -17)"/>
-          <ellipse cx="1" cy="-1" rx="6.5" ry="3.6" fill="#6A7C5C" transform="rotate(-8 1 -1)"/>
-          <circle cx="7" cy="-25" r="3" fill="#C9B79C"/>
-        </g>`;
-      case 'cup':
-        return `<g transform="translate(${e2[0] + 22} ${e2[1] + 18})">
-          <ellipse cx="11" cy="26" rx="13" ry="4" fill="#000" opacity=".12"/>
-          <path d="M0 2h22l-3 22H3Z" fill="#FCFAF5" stroke="#C9BFAC" stroke-width="1.4"/>
-          <path d="M22 6c7 1 7 11 0 12" fill="none" stroke="#C9BFAC" stroke-width="2.2"/>
-          <ellipse cx="11" cy="2.5" rx="11" ry="3.4" fill="#E8DFCF"/>
-          <ellipse cx="11" cy="2.5" rx="8" ry="2.2" fill="#4B3527"/>
-          <path d="M5 -8c3-3 0-6 3-9M15 -8c3-3 0-6 3-9" stroke="#FFFDF8" stroke-opacity=".55" stroke-width="2" fill="none" stroke-linecap="round"/>
-        </g>`;
-      default: return '';
+  function artHTML(p) {
+    const sp = spriteOf(p);
+    const photo = photoOf(p);
+    let medal = '';
+    if (photo) {
+      const sw = SPRITE_RENDER_W;
+      const h = sp.head;
+      const cx = (PICKLE_W - sw) / 2 + (h.x / SPRITE_W) * sw;
+      const cy = (h.y / SPRITE_H) * PICKLE_H * 1.07;
+      const d = (h.r / SPRITE_W) * sw * 2.62;
+      medal = `<span class="facemedal" style="left:${(cx / PICKLE_W * 100).toFixed(2)}%;top:${(cy / PICKLE_H * 100).toFixed(2)}%;width:${(d / PICKLE_W * 100).toFixed(2)}%;height:${(d / PICKLE_H * 100).toFixed(2)}%">
+        <img src="${esc(photo)}" alt="" draggable="false">
+        <span class="facemedal__ring" aria-hidden="true"></span>
+      </span>`;
     }
-  }
-
-  function pickleSVG(p) {
-    const pal = PALETTE[p.color] || PALETTE.cobalt;
-    const g = GLYPHS[p.glyph] || GLYPHS['ㅇ'];
-    const grad = uid('g'), blur = uid('b'), soft = uid('s'), bg = uid('r');
-    let body = '';
-    (g.rects || []).forEach(([x, y, w, h, rx]) => { body += barMarkup(x + w / 2, y + h / 2, w, h, rx, 0, grad, blur); });
-    (g.lines || []).forEach(([x1, y1, x2, y2]) => { body += lineMarkup(x1, y1, x2, y2, 22, grad, blur); });
-    if (g.ring) {
-      const [cx, cy, r, t] = g.ring;
-      body += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="url(#${grad})" stroke-width="${t}"/>
-        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#fff" stroke-width="${t * .26}" opacity=".24" stroke-dasharray="${r * 2.1} ${r * 9}" transform="rotate(-118 ${cx} ${cy})" filter="url(#${blur})"/>
-        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#000" stroke-width="${t * .3}" opacity=".14" stroke-dasharray="${r * 1.9} ${r * 9}" transform="rotate(72 ${cx} ${cy})" filter="url(#${blur})"/>`;
-    }
-    const eyes = '<g class="hit">' + g.eyes.map(([x, y]) => eyeMarkup(x, y, p.accessory === 'shades' ? 7 : 9)).join('') + '</g>';
-    return `<svg viewBox="0 0 120 156" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <defs>
-        <linearGradient id="${grad}" x1=".16" y1="0" x2=".74" y2="1">${gradientStops(pal)}</linearGradient>
-        <filter id="${blur}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4"/></filter>
-        <filter id="${soft}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
-        <radialGradient id="${bg}" cx=".32" cy=".24" r=".9">
-          <stop offset="0" stop-color="#ffffff" stop-opacity=".55"/>
-          <stop offset=".55" stop-color="#ffffff" stop-opacity="0"/>
-        </radialGradient>
-        <linearGradient id="beretGrad" x1="0" y1="0" x2=".3" y2="1">
-          <stop offset="0" stop-color="#5C4A3E"/><stop offset=".55" stop-color="#3A2E26"/><stop offset="1" stop-color="#241C17"/>
-        </linearGradient>
-      </defs>
-      <g class="clay">
-        ${body}
-        <ellipse cx="40" cy="52" rx="34" ry="40" fill="url(#${bg})"/>
-        <ellipse cx="44" cy="42" rx="12" ry="8" fill="#FFFFFF" opacity=".30" filter="url(#${blur})"/>
-        <ellipse cx="60" cy="134" rx="34" ry="9" fill="#1A120A" opacity=".14" filter="url(#${soft})"/>
-      </g>
-      ${eyes}
-      ${g.mouth ? `<path d="M${g.mouth[0] - 7} ${g.mouth[1]}q7 6 14 0" fill="none" stroke="#241C15" stroke-width="2.6" stroke-linecap="round" opacity=".62"/>` : ''}
-      ${p.accessory ? `<g class="hit">${accessoryMarkup(p, g.eyes, pal)}</g>` : ''}
-    </svg>`;
+    return `<img class="sprite" src="${sp.src}" alt="" draggable="false">${medal}`;
   }
 
   /* ───────────────────────────── state ───────────────────────────── */
@@ -261,12 +187,20 @@
     const nh = el.img.naturalHeight || IMG_SIZE.h;
     const scale = Math.max(r.width / nw, r.height / nh);
     const w = nw * scale, h = nh * scale;
-    const x = (r.width - w) / 2, y = (r.height - h) / 2;
+    // portrait screens crop a lot — keep the camera on the host's room instead of dead centre
+    const narrow = r.width / r.height < 0.95;
+    let fx = 50, fy = 50;
+    if (narrow) {
+      const hst = state.pickles.find(p => p.host);
+      if (hst) { fx = clamp(hst.x, 14, 84); fy = clamp(hst.y, 16, 84); }
+    }
+    const x = (r.width - w) * (fx / 100), y = (r.height - h) * (fy / 100);
     layerBox = { w, h, x, y };
     el.layer.style.width = w + 'px';
     el.layer.style.height = h + 'px';
     el.layer.style.left = x + 'px';
     el.layer.style.top = y + 'px';
+    el.img.style.objectPosition = `${fx}% ${fy}%`;
   }
 
   function pointToPercent(clientX, clientY) {
@@ -286,14 +220,24 @@
   }
 
   function clampToFloor(room, x, y) {
-    const f = (ROOMS[room] || ROOMS.studio).floor;
-    return { x: clamp(x, f.x[0], f.x[1]), y: clamp(y, f.y[0], f.y[1]) };
+    const r = ROOMS[room] || ROOMS.studio;
+    const f = r.floor;
+    let px = clamp(x, f.x[0], f.x[1]);
+    let py = clamp(y, f.y[0], f.y[1]);
+    const b = r.block;
+    if (b && px > b.x[0] && px < b.x[1] && py > b.y[0] && py < b.y[1]) {
+      // keep the figurine off the furniture: step to the nearer side
+      const distUp = py - b.y[0], distDown = b.y[1] - py;
+      py = distDown <= distUp ? b.y[1] + 0.6 : b.y[0] - 0.6;
+      py = clamp(py, f.y[0], f.y[1]);
+    }
+    return { x: px, y: py };
   }
 
   function depthScale(y) {
-    return clamp(0.78 + (y - 20) * 0.0040, 0.80, 1.12);
+    return clamp(0.63 + (y - 16) * 0.0027, 0.63, 0.83);
   }
-  const GLYPH_TOP = { 'ㅂ': 28, 'ㅇ': 38, 'ㅁ': 28, 'ㅅ': 24, 'ㄱ': 28, 'ㄴ': 28, 'ㄷ': 28, 'ㄹ': 28, 'ㅎ': 18, 'ㅈ': 28, 'ㅊ': 14, 'ㅌ': 28, 'ㅍ': 28 };
+  const TAG_BOTTOM = '101%';   // status tag sits just above the sprite's head
 
   /* ───────────────────────────── pickles ───────────────────────────── */
 
@@ -306,15 +250,21 @@
     node.style.left = p.x + '%';
     node.style.top = p.y + '%';
     node.style.setProperty('--s', depthScale(p.y).toFixed(3));
-    node.style.setProperty('--tagb', (218 - (GLYPH_TOP[p.glyph] || 30) * 1.40 + 10).toFixed(0) + 'px');
+    node.style.setProperty('--tagb', TAG_BOTTOM + 'px');
     node.innerHTML = `
       <div class="pickle__shadow"></div>
       <div class="pickle__halo"></div>
-      <div class="pickle__art">${pickleSVG(p)}</div>
+      <div class="pickle__art">${artHTML(p)}</div>
       <div class="pickle__tag"><i></i><span class="tt">${esc(p.status || '')}</span></div>
-      <div class="pickle__name">${esc(p.name)} · ${esc(p.glyph)}</div>
+      <div class="pickle__name">${esc(p.name)} · ${esc(p.role || '피클')}</div>
       <div class="pickle__bubble"><b>${esc(p.name)}</b><span class="btxt"></span></div>`;
     return node;
+  }
+
+  function refreshArt(p) {
+    if (!p.el) return;
+    const art = p.el.querySelector('.pickle__art');
+    if (art) art.innerHTML = artHTML(p);
   }
 
   function place(p, x, y) {
@@ -376,7 +326,7 @@
   function wander(p) {
     const room = Math.random() < 0.55 ? (p.room || 'studio') : pick(Object.keys(ROOMS));
     const f = ROOMS[room].floor;
-    const spot = { x: rnd(f.x[0], f.x[1]), y: rnd(f.y[0], f.y[1]) };
+    const spot = clampToFloor(room, rnd(f.x[0], f.x[1]), rnd(f.y[0], f.y[1]));
     moveTo(p, spot.x, spot.y);
   }
 
@@ -478,7 +428,7 @@
   function renderRoster() {
     el.roster.innerHTML = state.pickles.filter(p => !p.peer).map(p => `
       <button class="chip${p.id === state.selectedId ? ' is-active' : ''}" data-id="${esc(p.id)}" title="${esc(p.name)} · ${esc(p.role)}">
-        <span class="chip__glyph" style="--c:${HEX[p.color] || HEX.ink}">${esc(p.glyph)}</span>${esc(p.name)}
+        <span class="chip__face" style="--c:${HEX[p.color] || HEX.ink}">${faceHTML(p, 'chip__img')}</span>${esc(p.name)}
       </button>`).join('');
     $$('.chip', el.roster).forEach(c => c.addEventListener('click', () => select(c.dataset.id)));
     renderPeerChips();
@@ -490,7 +440,7 @@
     const room = ROOMS[p.room] || ROOMS.studio;
     $('#inspName').textContent = p.name;
     $('#inspRole').textContent = p.role || '게스트 피클';
-    $('#inspGlyph').textContent = p.glyph;
+    $('#inspGlyph').innerHTML = faceHTML(p, 'glyphchip__img');
     $('#inspGlyph').style.setProperty('--c', HEX[p.color] || HEX.ink);
     $('#inspStatus').innerHTML = `<i></i><span>${esc(p.status || '대기 중')}</span>`;
     $('#inspStatus').style.setProperty('--accent', `var(--${room.accent})`);
@@ -498,7 +448,12 @@
     $('#inspTask').textContent = p.task || pick(room.tasks);
     $('#inspLast').textContent = '방금 전';
     $('#inspectorRoomNo').textContent = room.no;
-    $('#portrait').innerHTML = pickleSVG(p);
+    $('#portrait').innerHTML = faceHTML(p, 'portrait__img');
+    const hasOwn = Object.prototype.hasOwnProperty.call(photos(), p.id);
+    const btn = $('#photoReset');
+    if (btn) btn.hidden = !hasOwn;
+    const lbl = $('#photoBtn');
+    if (lbl) lbl.textContent = photoOf(p) ? '사진 변경' : '사진 올리기';
   }
 
   function renderNotes() {
@@ -668,8 +623,8 @@
     const p = {
       id: 'g' + Date.now().toString(36),
       name: base.name, glyph: base.glyph, color: base.color, role: base.role,
-      accessory: base.accessory, host: false, guest: true,
-      x: 8, y: 92, room: 'lab', status: '막 도착했어요', task: '자리 잡는 중',
+      guestSprite: base.guestSprite, host: false, guest: true,
+      x: 16, y: 90, room: 'lab', status: '막 도착했어요', task: '자리 잡는 중',
     };
     state.pickles.push(p);
     p.el = buildPickleEl(p);
@@ -682,7 +637,7 @@
     logEvent(`${p.name} 피클이 문으로 들어왔어요 · ${p.role}`);
     setTimeout(() => {
       const spot = ROOMS.studio.home;
-      moveTo(p, spot.x - 3, spot.y, { silent: true });
+      moveTo(p, spot.x - 4, spot.y, { silent: true });
       say(p, '안녕하세요, 초대받고 왔어요.');
       renderGuestList();
     }, 480);
@@ -692,7 +647,7 @@
   function persistGuests() {
     store.set('guests', state.pickles.filter(x => x.guest).map(x => ({
       name: x.name, glyph: x.glyph, color: x.color, role: x.role,
-      accessory: x.accessory, x: x.x, y: x.y, id: x.id,
+      guestSprite: x.guestSprite, x: x.x, y: x.y, id: x.id,
     })));
   }
 
@@ -712,11 +667,53 @@
     const guests = state.pickles.filter(p => p.guest);
     $('#guestList').innerHTML = guests.map(p => `
       <div class="guestlist__item">
-        <span class="glyphchip" style="--c:${HEX[p.color] || HEX.ink}">${esc(p.glyph)}</span>
+        <span class="glyphchip" style="--c:${HEX[p.color] || HEX.ink}">${faceHTML(p, 'glyphchip__img')}</span>
         <span>${esc(p.name)} · ${esc(p.role)}</span>
         <button data-rm="${esc(p.id)}" title="내보내기">×</button>
       </div>`).join('');
     $$('#guestList [data-rm]').forEach(b => b.addEventListener('click', () => removeGuest(b.dataset.rm)));
+  }
+
+  /* ───────────────────────────── photos ───────────────────────────── */
+
+  function setPhoto(id, dataUrl) {
+    const all = photos();
+    if (dataUrl) all[id] = dataUrl;
+    else delete all[id];
+    store.set('photos', all);
+    const p = state.pickles.find(x => x.id === id) || state.peers.get(id);
+    if (p) refreshArt(p);
+    renderRoster();
+    renderGuestList();
+    if (state.selectedId === id) renderInspector();
+  }
+
+  function pickPhotoFile(file) {
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { toast('이미지 파일만 올릴 수 있어요'); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 360;
+        const c = document.createElement('canvas');
+        c.width = size; c.height = size;
+        const ctx = c.getContext('2d');
+        const s = Math.min(img.width, img.height);
+        ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+        let url = null;
+        try { url = c.toDataURL('image/jpeg', 0.84); } catch (e) { url = null; }
+        if (!url) { toast('사진을 처리하지 못했어요'); return; }
+        const p = current();
+        setPhoto(p.id, url);
+        logEvent(`${p.name} 피클의 얼굴에 사진을 올렸어요`);
+        toast('사진을 올렸어요 — 얼굴과 명단에 바로 보여요');
+      };
+      img.onerror = () => toast('사진을 읽지 못했어요');
+      img.src = String(reader.result);
+    };
+    reader.onerror = () => toast('사진을 읽지 못했어요');
+    reader.readAsDataURL(file);
   }
 
   /* ───────────────────────────── zones / navigation ───────────────────────────── */
@@ -936,8 +933,9 @@
       p = {
         id: 'peer-' + id, peer: true, name: pr.name || '게스트',
         glyph: GLYPHS[pr.glyph] ? pr.glyph : 'ㅇ',
-        color: PALETTE[pr.color] ? pr.color : 'ink',
-        accessory: pr.accessory || null, role: pr.role || '다른 기기의 피클',
+        color: HEX[pr.color] ? pr.color : 'ink',
+        guestSprite: SPRITES[pr.sprite] ? pr.sprite : GUEST_SPRITES[id.length % GUEST_SPRITES.length],
+        role: pr.role || '다른 기기의 피클',
         x: pr.x ?? 50, y: pr.y ?? 60, room: pr.room || 'studio',
         status: pr.status || '', task: pr.task || '',
       };
@@ -1191,14 +1189,16 @@
     }
     const guests = store.get('guests', []);
     if (Array.isArray(guests)) {
-      guests.forEach(g => {
+      guests.forEach((g, i) => {
         if (!g || !GLYPHS[g.glyph]) return;
         state.pickles.push({
           id: g.id || 'g' + Math.random().toString(36).slice(2),
-          name: g.name || '게스트', glyph: g.glyph, color: PALETTE[g.color] ? g.color : 'ink',
-          role: g.role || '게스트 피클', accessory: g.accessory || null, host: false, guest: true,
-          x: typeof g.x === 'number' ? g.x : 30, y: typeof g.y === 'number' ? g.y : 60,
-          room: g.room || zoneAt(g.x || 30, g.y || 60) || 'studio',
+          name: g.name || '게스트', glyph: g.glyph, color: HEX[g.color] ? g.color : 'ink',
+          role: g.role || '게스트 피클',
+          guestSprite: SPRITES[g.guestSprite] ? g.guestSprite : GUEST_SPRITES[i % GUEST_SPRITES.length],
+          host: false, guest: true,
+          x: typeof g.x === 'number' ? g.x : 16, y: typeof g.y === 'number' ? g.y : 90,
+          room: g.room || zoneAt(g.x || 16, g.y || 90) || 'lab',
           status: pick((ROOMS[g.room] || ROOMS.studio).statuses),
           task: pick((ROOMS[g.room] || ROOMS.studio).tasks),
         });
@@ -1224,6 +1224,19 @@
     $('#copyCode').addEventListener('click', () => copyText(state.code, '초대 코드를 복사했어요'));
     $('#copyLink').addEventListener('click', () => copyText($('#inviteLink').value, '초대 링크를 복사했어요'));
     $('#addGuestBtn').addEventListener('click', () => addGuest());
+
+    const photoBtn = $('#photoBtn'), photoInput = $('#photoInput'), photoReset = $('#photoReset');
+    if (photoBtn) photoBtn.addEventListener('click', () => photoInput.click());
+    if (photoInput) photoInput.addEventListener('change', e => {
+      pickPhotoFile(e.target.files && e.target.files[0]);
+      e.target.value = '';
+    });
+    if (photoReset) photoReset.addEventListener('click', () => {
+      const p = current();
+      setPhoto(p.id, null);
+      logEvent(`${p.name} 피클 사진을 기본값으로 돌렸어요`);
+      toast('기본 캐릭터로 돌아왔어요');
+    });
 
     $('#bubbleForm').addEventListener('submit', e => {
       e.preventDefault();
