@@ -44,6 +44,13 @@
       <button class="syncpill" id="syncPill" title="동기화 상태">
         <i aria-hidden="true"></i><span id="syncLabel">로컬 동기화</span>
       </button>
+      <button class="aitop" id="aiKeysBtn" title="AI 키 설정 — Gemini · ChatGPT · Claude">
+        <span class="aitop__key" aria-hidden="true">🔑</span>
+        <span class="aitop__label">AI 키 설정</span>
+        <span class="aitop__dots" id="aiTopDots" aria-hidden="true">
+          <i data-ai="gemini" title="제미나이"></i><i data-ai="openai" title="챗GPT"></i><i data-ai="claude" title="클로드"></i>
+        </span>
+      </button>
       <button class="btn btn--ink" id="inviteBtn">피클 초대</button>
       <button class="iconbtn" id="settingsBtn" aria-label="설정">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.2M12 18.3v2.2M20.5 12h-2.2M5.7 12H3.5M17.9 6.1l-1.5 1.5M7.6 16.4l-1.5 1.5M17.9 17.9l-1.5-1.5M7.6 7.6L6.1 6.1"/></svg>
@@ -56,6 +63,11 @@
 
   <!-- right rail -->
   <aside class="rail">
+    <div class="railtabs" role="tablist" aria-label="오른쪽 패널">
+      <button class="railtab is-active" data-view="inspector" role="tab" aria-selected="true">인스펙터</button>
+      <button class="railtab" data-view="chat" role="tab" aria-selected="false"><i class="railtab__dot" aria-hidden="true"></i>AI 오더 &amp; 대화</button>
+    </div>
+
     <section class="panel inspector" id="inspector">
       <div class="panel__head">
         <p class="mono">PICKLE INSPECTOR</p>
@@ -95,6 +107,40 @@
       <p class="note">말풍선은 6초간 스튜디오에 떠 있고, 기록에 남습니다.</p>
     </section>
 
+    <section class="panel chat" id="chatPanel" hidden>
+      <div class="panel__head">
+        <p class="mono">AI ORDER · 대화</p>
+        <span class="chat__headright">
+          <span class="chat__dots" id="chatDots" title="연결된 AI" aria-label="연결된 AI"></span>
+          <button class="chat__clear" id="chatClear" type="button" title="대화 지우기">지우기</button>
+        </span>
+      </div>
+
+      <div class="chat__modes" role="group" aria-label="오더 대상">
+        <button class="chatmode chatmode--all is-active" data-target="all" type="button">
+          <span class="chatmode__ico" aria-hidden="true">⚡</span>한 번에 오더<span class="chatmode__sub">연결된 AI 모두</span>
+        </button>
+        <div class="chat__pick">
+          <button class="chatmode" data-target="claude" type="button">클로드</button>
+          <button class="chatmode" data-target="openai" type="button">챗GPT</button>
+          <button class="chatmode" data-target="gemini" type="button">제미나이</button>
+        </div>
+      </div>
+      <p class="chat__hint" id="chatHint">연결된 AI가 각자 역할대로 답합니다.</p>
+      <p class="chat__bella" id="chatBella" hidden><b>벨라는 피클 앱 안에서 돌아가요.</b> 외부 API 키로 부르는 AI가 아니에요 — 클로드 · 챗GPT · 제미나이 중에서 골라 주세요.</p>
+
+      <div class="chat__feed" id="chatFeed" aria-live="polite"></div>
+
+      <form class="chat__form" id="chatForm" autocomplete="off">
+        <label class="mono" for="chatInput">오더 적기</label>
+        <textarea id="chatInput" rows="2" maxlength="2000" placeholder="예: 독촉 메일 답장을 정중하게 다듬어 줘"></textarea>
+        <div class="chat__send">
+          <span class="note">⌘/Ctrl + Enter</span>
+          <button class="btn btn--accent btn--sm" type="submit">보내기</button>
+        </div>
+      </form>
+    </section>
+
     <section class="panel agenda" id="agendaCard">
       <div class="panel__head">
         <p class="mono">SALON AGENDA</p>
@@ -132,6 +178,7 @@
       <span class="mono" id="clock">--:--</span>
     </div>
     <button class="agendafab" id="agendaFab" aria-label="살롱 의제 열기">의제</button>
+    <button class="chatfab" id="chatFab" aria-label="AI 오더 열기">AI</button>
     <nav class="roomnav" aria-label="방 이동">
       <button data-goto="studio" class="is-active"><i>01</i>아틀리에 오피스</button>
       <button data-goto="salon"><i>02</i>살롱</button>
@@ -218,6 +265,52 @@
         <li>표시되는 <b>databaseURL</b>을 위 칸에 붙여넣고 연결하기.</li>
       </ol>
     </details>
+  </section>
+
+  <section class="drawer__sec" id="aiKeysSec">
+    <h3>🔑 AI 키 설정</h3>
+    <p class="note">키를 넣은 AI만 아틀리에에서 실제로 답합니다. 키는 <b>이 브라우저(localStorage)에만</b> 저장되고 서버·GitHub·동기화로는 나가지 않습니다.</p>
+
+    <div class="keycard" data-ai="gemini">
+      <div class="keycard__head">
+        <span class="keydot" data-dot="gemini"></span>
+        <b>제미나이</b><em>Google AI Studio · 무료 한도</em>
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">무료 발급 ↗</a>
+      </div>
+      <div class="keycard__input">
+        <input id="key-gemini" type="password" placeholder="AIza..." autocomplete="off" spellcheck="false">
+        <button class="keyeye" type="button" data-eye="gemini" aria-label="키 보기">보기</button>
+      </div>
+      <p class="keycard__state" id="keystate-gemini">아직 없음</p>
+    </div>
+
+    <div class="keycard" data-ai="openai">
+      <div class="keycard__head">
+        <span class="keydot" data-dot="openai"></span>
+        <b>챗GPT</b><em>OpenAI · gpt-4o-mini</em>
+        <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">키 발급 ↗</a>
+      </div>
+      <div class="keycard__input">
+        <input id="key-openai" type="password" placeholder="sk-..." autocomplete="off" spellcheck="false">
+        <button class="keyeye" type="button" data-eye="openai" aria-label="키 보기">보기</button>
+      </div>
+      <p class="keycard__state" id="keystate-openai">아직 없음</p>
+    </div>
+
+    <div class="keycard" data-ai="claude">
+      <div class="keycard__head">
+        <span class="keydot" data-dot="claude"></span>
+        <b>클로드</b><em>Anthropic · claude-3-5-haiku</em>
+        <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">키 발급 ↗</a>
+      </div>
+      <div class="keycard__input">
+        <input id="key-claude" type="password" placeholder="sk-ant-..." autocomplete="off" spellcheck="false">
+        <button class="keyeye" type="button" data-eye="claude" aria-label="키 보기">보기</button>
+      </div>
+      <p class="keycard__state" id="keystate-claude">아직 없음</p>
+    </div>
+
+    <p class="keynote note" id="keyNote">키는 입력하는 즉시 저장됩니다. 무료 한도가 있는 Gemini부터 넣어 보세요.</p>
   </section>
 
   <section class="drawer__sec">

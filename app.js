@@ -128,6 +128,82 @@
     set(k, v) { try { localStorage.setItem('atelier.' + k, JSON.stringify(v)); } catch (e) { /* ignore */ } },
   };
 
+  /* ───────────────────────────── AI team ─────────────────────────────
+     Three of the figurines are backed by real APIs. Keys live only in
+     localStorage (atelier.aikeys) — never in this repo, never in the
+     Firebase payload, never in 요약/JSON export or the shared clipboard. */
+
+  const AI_TEAM = {
+    claude: {
+      id: 'claude', label: '클로드', provider: 'Anthropic', pickleId: 'coral', accent: '#BE5B41',
+      role: '문구·거래·협상 정리',
+      keyHint: 'sk-ant-...', keyUrl: 'https://console.anthropic.com/settings/keys', keyUrlLabel: '키 발급',
+      models: ['claude-3-5-haiku-latest', 'claude-sonnet-4-5', 'claude-3-5-sonnet-latest'],
+      system: [
+        "너는 '클로드'다 — 벨라의 옐로우레이디버드(1인 사업체)를 돕는 AI 팀의 문구·거래·협상 담당이다.",
+        '맡은 일: 거래 메일, 클레임·불만 응대, 거절과 네고, 정중한 요청·사과 문구를 감정 빼고 정확하게 다듬는 것.',
+        '원칙:',
+        '- 결론부터. 바로 복사해 보낼 수 있는 완성된 문장으로 준다. 두 가지 톤이 필요하면 "짧은 버전 / 정중한 버전"으로 나눈다.',
+        '- 상대가 읽을 글이면 인사와 맺음말까지 자연스럽게. 상투적인 과장·감탄·이모지는 쓰지 않는다.',
+        '- 모르는 사실(금액·날짜·조건)은 지어내지 말고 [확인 필요]로 표시한다.',
+        '- 웹앱 대화창이니 마크다운 기호(#, **, 표) 없이 짧은 문단이나 줄바꿈 목록으로 답한다. 보통 8줄 이내.',
+        '한국어로 답한다. 사용자가 영어 결과물을 요청하면 그 부분만 영어로 준다.',
+      ].join('\n'),
+    },
+    openai: {
+      id: 'openai', label: '챗GPT', provider: 'OpenAI', pickleId: 'sage', accent: '#6F8163',
+      role: '영어 번역·아이디어',
+      keyHint: 'sk-...', keyUrl: 'https://platform.openai.com/api-keys', keyUrlLabel: '키 발급',
+      models: ['gpt-4o-mini', 'gpt-4.1-mini'],
+      system: [
+        "너는 '챗GPT'다 — 벨라의 사업을 돕는 AI 팀의 영어 번역·기획·아이디어 담당이다.",
+        '맡은 일: 영문 메일·소개문·상품 문구의 번역과 작성, 기획안 구조 잡기, 아이디어 발산.',
+        '원칙:',
+        '- 번역은 직역이 아니라 원어민이 쓴 것처럼 자연스럽게. 영문을 먼저 쓰고 필요하면 한국어 요약 한 줄.',
+        '- 아이디어는 3~5개, 각각 한 줄 설명을 붙여 번호로.',
+        '- 결정이 필요한 지점은 마지막에 한 줄로 짚어 준다.',
+        '- 웹앱 대화창이니 마크다운 기호 없이 짧은 문단·번호 목록으로 답한다. 보통 10줄 이내.',
+        '한국어로 답한다. 사용자가 영어 결과물을 요청하면 그 부분만 영어로 준다.',
+      ].join('\n'),
+    },
+    gemini: {
+      id: 'gemini', label: '제미나이', provider: 'Google AI Studio', pickleId: 'butter', accent: '#C08A16',
+      role: '자료·여행·정보 비교',
+      keyHint: 'AIza...', keyUrl: 'https://aistudio.google.com/apikey', keyUrlLabel: '무료 발급',
+      models: ['gemini-2.5-flash', 'gemini-flash-latest'],
+      system: [
+        "너는 '제미나이'다 — 벨라의 AI 팀에서 자료·여행·정보 비교를 맡는다.",
+        '맡은 일: 최신 정보 확인, 여행 일정·숙소·교통 비교, 선택지를 조건별로 정리.',
+        '원칙:',
+        '- 비교는 항목을 나눠 한눈에 보이게. 가격·거리·소요 시간 같은 숫자를 함께 적는다.',
+        '- 확실하지 않거나 최신 확인이 필요한 정보는 "확인 필요"라고 분명히 표시한다. 추측을 사실처럼 쓰지 않는다.',
+        '- 결론(추천)을 먼저 한 줄, 그다음 근거.',
+        '- 웹앱 대화창이니 마크다운 기호 없이 짧은 문단·번호 목록으로 답한다. 보통 10줄 이내.',
+        '한국어로 답한다. 사용자가 영어 결과물을 요청하면 그 부분만 영어로 준다.',
+      ].join('\n'),
+    },
+  };
+  const AI_IDS = ['claude', 'openai', 'gemini'];
+
+  function aiKeys() {
+    const v = store.get('aikeys', {});
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  }
+  function aiKey(id) {
+    const v = aiKeys()[id];
+    return typeof v === 'string' ? v.trim() : '';
+  }
+  const aiReady = id => !!aiKey(id);
+  const readyAIs = () => AI_IDS.filter(aiReady);
+
+  function saveAIKey(id, value) {
+    const v = String(value == null ? '' : value).trim();
+    const all = aiKeys();
+    if (v) all[id] = v; else delete all[id];
+    store.set('aikeys', all);
+    state.aiBad[id] = false;
+  }
+
   /* ───────────────────────────── character art ───────────────────────────── */
 
   /* 3D figurine sprites, normalised to a 336 × 560 canvas with the soles at y 552 */
@@ -203,6 +279,8 @@
     config: Object.assign({ mode: 'local', url: '', hostName: '벨라' }, store.get('config', {}) || {}),
     selectedId: 'host',
     dragging: null,
+    railView: 'inspector',
+    aiBad: {},
   };
   store.set('code', state.code);
 
@@ -292,6 +370,7 @@
       <div class="pickle__shadow"></div>
       <div class="pickle__halo"></div>
       <div class="pickle__art">${artHTML(p)}</div>
+      <div class="pickle__think" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="pickle__tag"><i></i><span class="tt">${esc(p.status || '')}</span></div>
       <div class="pickle__name">${esc(p.name)} · ${esc(p.role || '피클')}</div>
       <div class="pickle__bubble"><b>${esc(p.name)}</b><span class="btxt"></span></div>`;
@@ -377,7 +456,8 @@
     alignBubble(p);
     b.classList.add('is-on');
     const open = $$('.pickle__bubble.is-on');
-    if (open.length > 2) open.slice(0, open.length - 2).forEach(x => x.classList.remove('is-on'));
+    /* a 3-AI fan-out answers at once — all three summaries get to show */
+    if (open.length > 3) open.slice(0, open.length - 3).forEach(x => x.classList.remove('is-on'));
     clearTimeout(p._bub);
     p._bub = setTimeout(() => b.classList.remove('is-on'), ms);
     p.bubble = { text, at: Date.now() };
@@ -456,6 +536,13 @@
     $$('.pickle', el.pickles).forEach(n => n.classList.toggle('is-selected', n.dataset.id === id));
     $$('.chip', el.roster).forEach(c => c.classList.toggle('is-active', c.dataset.id === id));
     renderInspector();
+    /* on the chat tab, picking a figure is also picking who answers */
+    if (state.railView === 'chat') {
+      const aid = aiOfPickle(state.pickles.find(p => p.id === id));
+      if (aid && aid !== CHAT.target) { CHAT.target = aid; updateChatTargetUI(); }
+    } else {
+      updateChatTargetUI();
+    }
   }
 
   function current() {
@@ -849,6 +936,418 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden && SYNC.fb.url) fbPull(); });
   }
 
+  /* ───────────────────────────── AI order & chat ───────────────────────────── */
+
+  const CHAT = {
+    target: 'all',
+    busy: new Set(),
+    msgs: (() => {
+      const saved = store.get('chat', []);
+      if (!Array.isArray(saved)) return [];
+      return saved
+        .filter(m => m && typeof m === 'object' && (m.role === 'user' || m.role === 'ai'))
+        .filter(m => m.role === 'user' || (AI_TEAM[m.ai] && typeof m.text === 'string' && m.text))
+        .slice(-40)
+        .map((m, i) => ({ role: m.role, ai: m.ai, text: String(m.text || ''), at: m.at || Date.now(), k: 'h' + i }));
+    })(),
+  };
+
+  const pickleForAI = id => state.pickles.find(p => p.id === (AI_TEAM[id] || {}).pickleId) || null;
+  const aiOfPickle = p => (p ? AI_IDS.find(id => AI_TEAM[id].pickleId === p.id) || null : null);
+
+  let msgSeq = 0;
+  const msgKey = () => 'm' + (++msgSeq) + '-' + Date.now().toString(36);
+
+  function saveChat() {
+    const keep = CHAT.msgs.filter(m => (m.role === 'user' || m.role === 'ai') && !m.pending && !m.error && m.text);
+    store.set('chat', keep.slice(-40).map(m => ({ role: m.role, ai: m.ai, text: m.text, at: m.at })));
+  }
+
+  /* one short line for the speech bubble above that figurine's head */
+  function bubbleLine(text) {
+    const flat = String(text || '').replace(/```[\s\S]*?```/g, ' ').replace(/[#*>`_]/g, '').replace(/\s+/g, ' ').trim();
+    if (!flat) return '답변 도착';
+    const hit = flat.match(/^.{6,64}?[.!?。]/);
+    const line = hit ? hit[0] : flat;
+    if (line.length > 66) return line.slice(0, 64).replace(/[\s,·]$/, '') + '…';
+    return line;
+  }
+
+  function setThinking(id, on) {
+    const p = pickleForAI(id);
+    if (!p || !p.el) return;
+    p._think = Math.max(0, (p._think || 0) + (on ? 1 : -1));
+    p.el.classList.toggle('is-thinking', p._think > 0);
+  }
+
+  /* — real API calls — */
+
+  class AIFail extends Error {
+    constructor(message, kind) { super(message); this.kind = kind || 'api'; }
+  }
+
+  async function postJSON(url, headers, body) {
+    let res;
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, headers || {}),
+        body: JSON.stringify(body),
+      });
+    } catch (e) {
+      throw new AIFail('연결이 막혔어요 — 인터넷이나 브라우저 확장 프로그램을 확인하고 다시 보내 주세요.', 'net');
+    }
+    let text = '', json = null;
+    try { text = await res.text(); } catch (e) { text = ''; }
+    if (text) { try { json = JSON.parse(text); } catch (e) { json = null; } }
+    return { ok: res.ok, status: res.status, json, text };
+  }
+
+  function errDetail(r) {
+    const j = r && r.json;
+    if (j && j.error) {
+      if (typeof j.error === 'string') return j.error;
+      return j.error.message || j.error.status || '';
+    }
+    return String((r && r.text) || '').replace(/\s+/g, ' ').slice(0, 130);
+  }
+
+  function httpFail(r, ai) {
+    const d = errDetail(r);
+    const tail = d ? ' · ' + d : '';
+    if (r.status === 401 || r.status === 403) return new AIFail(`${ai.label} 키가 거부됐어요 (HTTP ${r.status}). 🔑 AI 키 설정에서 키를 다시 확인해 주세요.`, 'auth');
+    if (r.status === 400) return new AIFail(`${ai.label} 요청이 거부됐어요 (HTTP 400). 키가 올바른지 확인해 주세요.${tail}`, 'auth');
+    if (r.status === 404) return new AIFail(`${ai.label} 모델을 찾지 못했어요 (HTTP 404)${tail}`, 'model');
+    if (r.status === 429) return new AIFail(`${ai.label} 요청 한도를 넘었어요 (HTTP 429). 잠시 뒤 다시 보내 주세요.${tail}`, 'quota');
+    if (r.status === 503) return new AIFail(`${ai.label} 서버가 잠시 붐비네요 (HTTP 503). 곧 다시 보내 주세요.`, 'api');
+    return new AIFail(`${ai.label} 응답을 받지 못했어요 (HTTP ${r.status})${tail}`, 'api');
+  }
+
+  async function callGemini(ai, key, prompt) {
+    let last = null;
+    for (const model of ai.models) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+      const body = {
+        system_instruction: { parts: [{ text: ai.system }] },
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.75, maxOutputTokens: 1400, thinkingConfig: { thinkingBudget: 0 } },
+      };
+      let r = await postJSON(url, {}, body);
+      /* 2.5 flash takes thinkingConfig; if a model refuses it, retry the same model plain */
+      if (!r.ok && r.status === 400 && /thinking/i.test(r.text || '')) {
+        delete body.generationConfig.thinkingConfig;
+        r = await postJSON(url, {}, body);
+      }
+      if (r.status === 404) { last = r; continue; }
+      if (!r.ok) throw httpFail(r, ai);
+      const cand = (((r.json || {}).candidates) || [])[0] || {};
+      const text = (((cand.content || {}).parts) || []).map(x => x.text || '').join('').trim();
+      if (!text) {
+        const why = cand.finishReason || (((r.json || {}).promptFeedback) || {}).blockReason || '';
+        throw new AIFail(/SAFETY|BLOCK|PROHIBITED/i.test(why)
+          ? '안전 정책에 걸려 답변이 비었어요. 표현을 바꿔 다시 보내 주세요.'
+          : '빈 답변이 왔어요. 다시 보내 주세요.', 'empty');
+      }
+      return text;
+    }
+    throw httpFail(last, ai);
+  }
+
+  async function callOpenAI(ai, key, prompt) {
+    let last = null;
+    for (const model of ai.models) {
+      const r = await postJSON('https://api.openai.com/v1/chat/completions',
+        { Authorization: 'Bearer ' + key },
+        {
+          model,
+          messages: [{ role: 'system', content: ai.system }, { role: 'user', content: prompt }],
+          temperature: 0.75,
+          max_tokens: 1400,
+        });
+      if (r.status === 404) { last = r; continue; }
+      if (!r.ok) throw httpFail(r, ai);
+      const choice = ((((r.json || {}).choices) || [])[0]) || {};
+      const text = String((choice.message || {}).content || '').trim();
+      if (!text) throw new AIFail('빈 답변이 왔어요. 다시 보내 주세요.', 'empty');
+      return text;
+    }
+    throw httpFail(last, ai);
+  }
+
+  async function callClaude(ai, key, prompt) {
+    let last = null;
+    for (const model of ai.models) {
+      const r = await postJSON('https://api.anthropic.com/v1/messages',
+        {
+          'x-api-key': key,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true',
+        },
+        { model, max_tokens: 1400, temperature: 0.75, system: ai.system, messages: [{ role: 'user', content: prompt }] });
+      if (r.status === 404) { last = r; continue; }
+      if (!r.ok) throw httpFail(r, ai);
+      const blocks = ((r.json || {}).content) || [];
+      const text = blocks.filter(b => b && b.type === 'text').map(b => b.text || '').join('').trim();
+      if (!text) throw new AIFail('빈 답변이 왔어요. 다시 보내 주세요.', 'empty');
+      return text;
+    }
+    throw httpFail(last, ai);
+  }
+
+  async function callAI(id, prompt) {
+    const ai = AI_TEAM[id];
+    if (!ai) throw new AIFail('알 수 없는 AI예요', 'nokey');
+    const key = aiKey(id);
+    if (!key) throw new AIFail(`${ai.label} 키가 아직 없어요. 🔑 AI 키 설정에서 넣어 주세요.`, 'nokey');
+    if (id === 'gemini') return callGemini(ai, key, prompt);
+    if (id === 'openai') return callOpenAI(ai, key, prompt);
+    return callClaude(ai, key, prompt);
+  }
+
+  /* — chat feed — */
+
+  function msgHTML(m, i) {
+    const at = hhmm(m.at || Date.now());
+    if (m.role === 'user') {
+      return `<div class="msg msg--user"><p>${esc(m.text)}</p><time>${at}</time></div>`;
+    }
+    if (m.role === 'sys') {
+      const fix = m.action === 'keys'
+        ? `<div class="msg__fix"><button class="msg__keys" type="button" data-open-keys>🔑 AI 키 설정</button></div>`
+        : '';
+      return `<div class="msg msg--sys">${esc(m.text)}${fix}</div>`;
+    }
+    const ai = AI_TEAM[m.ai] || AI_TEAM.claude;
+    const p = pickleForAI(ai.id);
+    const face = p ? faceHTML(p, 'msg__face') : '';
+    let body;
+    if (m.pending) {
+      body = `<div class="msg__body"><span class="msg__typing"><i></i><i></i><i></i></span></div>`;
+    } else if (m.error) {
+      const fix = (m.kind === 'auth' || m.kind === 'nokey')
+        ? `<div class="msg__fix"><button class="msg__keys" type="button" data-open-keys>🔑 AI 키 설정</button></div>`
+        : `<div class="msg__fix"><button class="msg__retry" type="button" data-retry="${i}">다시 보내기</button></div>`;
+      body = `<div class="msg__body is-err">${esc(m.error)}${fix}</div>`;
+    } else {
+      body = `<div class="msg__body">${esc(m.text)}</div>`;
+    }
+    const copy = (!m.pending && !m.error && m.text)
+      ? `<button class="msg__copy" type="button" data-copy="${i}" title="답변 복사">복사</button>` : '';
+    return `<div class="msg msg--ai" style="--accent:${ai.accent}">
+      <div class="msg__head">${face}<span class="msg__name">${esc(ai.label)}</span><time class="msg__time">${at}</time>${copy}</div>
+      ${body}</div>`;
+  }
+
+  function bindChatFeed(feed) {
+    $$('[data-copy]', feed).forEach(b => b.addEventListener('click', () => {
+      const m = CHAT.msgs[Number(b.dataset.copy)];
+      if (m && m.text) copyText(m.text, '답변을 복사했어요');
+    }));
+    $$('[data-retry]', feed).forEach(b => b.addEventListener('click', () => {
+      const i = Number(b.dataset.retry);
+      const m = CHAT.msgs[i];
+      if (!m) return;
+      const prev = CHAT.msgs.slice(0, i).reverse().find(x => x.role === 'user');
+      CHAT.msgs.splice(i, 1);
+      renderChat();
+      if (prev && aiReady(m.ai)) runAI(m.ai, prev.text);
+      else saveChat();
+    }));
+    $$('[data-open-keys]', feed).forEach(b => b.addEventListener('click', openKeys));
+    $$('[data-eg]', feed).forEach(b => b.addEventListener('click', () => {
+      const inp = $('#chatInput');
+      if (!inp) return;
+      inp.value = b.dataset.eg;
+      inp.focus();
+      inp.setSelectionRange(inp.value.length, inp.value.length);
+    }));
+  }
+
+  function renderChat() {
+    const feed = $('#chatFeed');
+    if (!feed) return;
+    if (!CHAT.msgs.length) {
+      feed.innerHTML = `<div class="chat__empty"><b>아직 오더가 없어요.</b>아래에 할 일을 적어 보내면, 고른 AI가 자기 역할대로 답합니다.
+        <div class="chat__eg">
+          <button type="button" data-eg="이 메일 답장을 정중하게 다듬어 줘">답장 다듬기</button>
+          <button type="button" data-eg="다음 문장을 자연스러운 영어로 번역해 줘: ">영어 번역</button>
+          <button type="button" data-eg="이번 주말 숙소 후보 세 곳을 조건별로 비교해 줘">조건 비교</button>
+        </div>
+      </div>`;
+    } else {
+      feed.innerHTML = CHAT.msgs.map(msgHTML).join('');
+    }
+    bindChatFeed(feed);
+    updateKeyUI();
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  /* — send — */
+
+  function sendChat(rawText) {
+    const input = $('#chatInput');
+    const text = String(rawText == null ? (input ? input.value : '') : rawText).trim();
+    if (!text) { if (input) input.focus(); return; }
+    if (input) input.value = '';
+    CHAT.msgs.push({ role: 'user', text, at: Date.now(), k: msgKey() });
+    const want = CHAT.target === 'all' ? AI_IDS.slice() : [CHAT.target];
+    const ready = want.filter(aiReady);
+    const missing = want.filter(id => !aiReady(id));
+    if (!ready.length) {
+      CHAT.msgs.push({
+        role: 'sys', action: 'keys', at: Date.now(), k: msgKey(),
+        text: missing.length > 1
+          ? '아직 연결된 AI가 없어요. 세 키 중 하나만 넣어도 바로 대화할 수 있어요.'
+          : `${AI_TEAM[missing[0]].label} 키가 아직 없어요 — 넣는 데 1분이면 됩니다.`,
+      });
+      renderChat();
+      return;
+    }
+    if (missing.length) {
+      CHAT.msgs.push({
+        role: 'sys', at: Date.now(), k: msgKey(),
+        text: `${missing.map(id => AI_TEAM[id].label).join('·')}는 키가 없어 이번 오더에서 빠졌어요.`,
+      });
+    }
+    renderChat();
+    ready.forEach(id => runAI(id, text));
+  }
+
+  async function runAI(id, text) {
+    const ai = AI_TEAM[id];
+    if (!ai) return;
+    const msg = { role: 'ai', ai: id, text: '', at: Date.now(), pending: true, k: msgKey() };
+    CHAT.msgs.push(msg);
+    CHAT.busy.add(id);
+    setThinking(id, true);
+    renderChat();
+    try {
+      const reply = await callAI(id, text);
+      msg.pending = false;
+      msg.text = reply;
+      msg.at = Date.now();
+      state.aiBad[id] = false;
+      const p = pickleForAI(id);
+      if (p) say(p, bubbleLine(reply), { ms: 9500 });
+      const flat = reply.replace(/\s+/g, ' ');
+      logEvent(`${ai.label} 답변 도착 · ${flat.slice(0, 24)}${flat.length > 24 ? '…' : ''}`);
+    } catch (err) {
+      msg.pending = false;
+      msg.error = (err && err.message) || '답변을 받지 못했어요. 잠시 뒤 다시 보내 주세요.';
+      msg.kind = (err && err.kind) || 'api';
+      if (msg.kind === 'auth') state.aiBad[id] = true;
+      logEvent(`${ai.label} 응답 실패 · ${msg.error.slice(0, 24)}`);
+    } finally {
+      CHAT.busy.delete(id);
+      setThinking(id, false);
+      saveChat();
+      renderChat();
+    }
+  }
+
+  /* — target picker / panel switch — */
+
+  function updateChatTargetUI() {
+    $$('.chatmode').forEach(b => b.classList.toggle('is-active', b.dataset.target === CHAT.target));
+    const ready = readyAIs();
+    AI_IDS.forEach(id => {
+      const chip = $('.chatmode[data-target="' + id + '"]');
+      if (!chip) return;
+      let need = chip.querySelector('.chatmode__need');
+      if (!aiReady(id)) {
+        if (!need) { need = document.createElement('span'); need.className = 'chatmode__need'; chip.appendChild(need); }
+      } else if (need) need.remove();
+      chip.title = aiReady(id) ? `${AI_TEAM[id].label} · ${AI_TEAM[id].role}` : `${AI_TEAM[id].label} — 키가 필요해요`;
+    });
+    const hint = $('#chatHint');
+    if (hint) {
+      if (CHAT.target === 'all') {
+        hint.textContent = ready.length
+          ? `연결된 ${ready.length}명에게 한 번에 — ${ready.map(id => AI_TEAM[id].label).join(' · ')}`
+          : '아직 연결된 AI가 없어요. 🔑 AI 키 설정에서 키를 하나만 넣어도 시작됩니다.';
+      } else {
+        const ai = AI_TEAM[CHAT.target];
+        hint.textContent = aiReady(CHAT.target)
+          ? `${ai.label} · ${ai.role}`
+          : `${ai.label} 키가 아직 없어요 — 🔑 AI 키 설정에서 넣어 주세요.`;
+      }
+    }
+    const bella = $('#chatBella');
+    if (bella) bella.hidden = !(current() && current().host);
+  }
+
+  function updateKeyUI() {
+    AI_IDS.forEach(id => {
+      const on = aiReady(id), bad = !!state.aiBad[id];
+      const dot = $('[data-dot="' + id + '"]');
+      if (dot) dot.className = 'keydot' + (bad ? ' is-bad' : on ? ' is-on' : '');
+      const st = $('#keystate-' + id);
+      if (st) {
+        st.className = 'keycard__state' + (bad ? ' is-bad' : on ? ' is-on' : '');
+        st.textContent = bad ? '키 오류 · 다시 확인해 주세요' : on ? '연결됨 · 이 브라우저에만 저장' : '아직 없음';
+      }
+      const topdot = $('#aiTopDots i[data-ai="' + id + '"]');
+      if (topdot) topdot.className = bad ? 'is-bad' : on ? 'is-on' : '';
+    });
+    const dots = $('#chatDots');
+    if (dots) {
+      dots.innerHTML = AI_IDS.map(id => `<i data-ai="${id}" class="${state.aiBad[id] ? 'is-bad' : aiReady(id) ? 'is-on' : ''}" title="${AI_TEAM[id].label}"></i>`).join('');
+    }
+    const tab = $('.railtab[data-view="chat"]');
+    if (tab) tab.classList.toggle('has-live', readyAIs().length > 0);
+    updateChatTargetUI();
+  }
+
+  let keyTimer;
+  function onKeyInput(id, value) {
+    saveAIKey(id, value);
+    clearTimeout(keyTimer);
+    keyTimer = setTimeout(() => { updateKeyUI(); }, 160);
+  }
+
+  function renderKeys() {
+    AI_IDS.forEach(id => {
+      const input = $('#key-' + id);
+      if (input) { input.value = aiKey(id); input.type = 'password'; }
+      const eye = $('.keyeye[data-eye="' + id + '"]');
+      if (eye) { eye.classList.remove('is-on'); eye.textContent = '보기'; }
+    });
+    updateKeyUI();
+  }
+
+  function openKeys() {
+    openDrawer();
+    setTimeout(() => {
+      const sec = $('#aiKeysSec');
+      if (!sec) return;
+      sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      sec.classList.remove('is-flash');
+      void sec.offsetWidth;
+      sec.classList.add('is-flash');
+    }, 360);
+  }
+
+  function setRailView(view) {
+    state.railView = view === 'chat' ? 'chat' : 'inspector';
+    $$('.railtab').forEach(b => {
+      const on = b.dataset.view === state.railView;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    const insp = $('#inspector'), chat = $('#chatPanel');
+    if (insp) insp.hidden = state.railView !== 'inspector';
+    if (chat) chat.hidden = state.railView !== 'chat';
+    /* force a fresh layout+paint for the newly shown card (composited glass
+       panels can otherwise keep their pre-layout geometry for a frame) */
+    const shown = state.railView === 'chat' ? chat : insp;
+    if (shown) {
+      shown.style.display = 'none';
+      void shown.offsetWidth;
+      shown.style.display = '';
+    }
+    if (state.railView === 'chat') renderChat();
+  }
+
   /* ───────────────────────────── toasts / overlays ───────────────────────────── */
 
   let toastT;
@@ -875,6 +1374,7 @@
     $('#hostName').value = state.config.hostName || '벨라';
     $$('.mode').forEach(m => m.classList.toggle('is-active', m.dataset.mode === state.config.mode));
     setFbStatus(state.config.mode === 'firebase' ? 'ok' : '', state.config.mode === 'firebase' ? '연결됨 · 실시간 동기화' : '연결되지 않음 · 로컬 모드');
+    renderKeys();
     openSheet(el.drawer);
   }
 
@@ -1250,11 +1750,72 @@
   function bindUI() {
     $('#settingsBtn').addEventListener('click', openDrawer);
     const fab = $('#agendaFab');
+    const chatFab = $('#chatFab');
     if (fab) fab.addEventListener('click', () => {
       const rail = $('.rail');
       const open = rail.classList.toggle('is-open');
       fab.classList.toggle('is-on', open);
+      if (chatFab) chatFab.classList.remove('is-on');
       if (open) $('.agenda').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+    if (chatFab) chatFab.addEventListener('click', () => {
+      const rail = $('.rail');
+      const already = rail.classList.contains('is-open') && state.railView === 'chat';
+      if (already) {
+        rail.classList.remove('is-open');
+        chatFab.classList.remove('is-on');
+        return;
+      }
+      rail.classList.add('is-open');
+      if (fab) fab.classList.remove('is-on');
+      chatFab.classList.add('is-on');
+      setRailView('chat');
+      const panel = $('#chatPanel');
+      if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+
+    /* — AI keys & AI order — */
+    $('#aiKeysBtn').addEventListener('click', openKeys);
+    $$('.keyeye').forEach(b => b.addEventListener('click', () => {
+      const id = b.dataset.eye;
+      const inp = $('#key-' + id);
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      b.classList.toggle('is-on', show);
+      b.textContent = show ? '가리기' : '보기';
+    }));
+    AI_IDS.forEach(id => {
+      const inp = $('#key-' + id);
+      if (!inp) return;
+      inp.addEventListener('input', () => onKeyInput(id, inp.value));
+      inp.addEventListener('keydown', e => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        saveAIKey(id, inp.value);
+        inp.blur();
+        updateKeyUI();
+        if (aiKey(id)) toast(`${AI_TEAM[id].label} 키를 이 브라우저에 저장했어요`);
+      });
+    });
+    $$('.railtab').forEach(b => b.addEventListener('click', () => setRailView(b.dataset.view)));
+    $$('.chatmode').forEach(b => b.addEventListener('click', () => {
+      CHAT.target = b.dataset.target;
+      updateChatTargetUI();
+    }));
+    const chatForm = $('#chatForm');
+    if (chatForm) chatForm.addEventListener('submit', e => { e.preventDefault(); sendChat(); });
+    const chatInput = $('#chatInput');
+    if (chatInput) chatInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); sendChat(); }
+    });
+    const chatClear = $('#chatClear');
+    if (chatClear) chatClear.addEventListener('click', () => {
+      if (!CHAT.msgs.length) { toast('지울 대화가 없어요'); return; }
+      CHAT.msgs = [];
+      saveChat();
+      renderChat();
+      toast('대화를 지웠어요');
     });
     $('#inviteBtn').addEventListener('click', openInvite);
     $('#syncPill').addEventListener('click', openDrawer);
@@ -1355,6 +1916,9 @@
     renderNotes();
     renderInspector();
     select('host');
+    renderKeys();
+    renderChat();
+    setRailView('inspector');
     setActiveNav('studio');
     bindStage();
     bindUI();
