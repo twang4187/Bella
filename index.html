@@ -178,7 +178,7 @@
       <span class="mono" id="clock">--:--</span>
     </div>
     <button class="agendafab" id="agendaFab" aria-label="살롱 의제 열기">의제</button>
-    <button class="chatfab" id="chatFab" aria-label="AI 오더 열기">AI</button>
+    <button class="chatfab" id="chatFab" aria-label="AI 오더 열기">AI 오더</button>
     <nav class="roomnav" aria-label="방 이동">
       <button data-goto="studio" class="is-active"><i>01</i>아틀리에 오피스</button>
       <button data-goto="salon"><i>02</i>살롱</button>
@@ -280,7 +280,9 @@
       <div class="keycard__input">
         <input id="key-gemini" type="password" placeholder="AIza..." autocomplete="off" spellcheck="false">
         <button class="keyeye" type="button" data-eye="gemini" aria-label="키 보기">보기</button>
+        <button class="keytest" type="button" data-test="gemini" aria-label="제미나이 연결 테스트">테스트</button>
       </div>
+      <p class="keycard__test" id="ktest-gemini" role="status" aria-live="polite" hidden></p>
       <p class="keycard__state" id="keystate-gemini">아직 없음</p>
     </div>
 
@@ -293,7 +295,9 @@
       <div class="keycard__input">
         <input id="key-openai" type="password" placeholder="sk-..." autocomplete="off" spellcheck="false">
         <button class="keyeye" type="button" data-eye="openai" aria-label="키 보기">보기</button>
+        <button class="keytest" type="button" data-test="openai" aria-label="챗GPT 연결 테스트">테스트</button>
       </div>
+      <p class="keycard__test" id="ktest-openai" role="status" aria-live="polite" hidden></p>
       <p class="keycard__state" id="keystate-openai">아직 없음</p>
     </div>
 
@@ -306,11 +310,13 @@
       <div class="keycard__input">
         <input id="key-claude" type="password" placeholder="sk-ant-..." autocomplete="off" spellcheck="false">
         <button class="keyeye" type="button" data-eye="claude" aria-label="키 보기">보기</button>
+        <button class="keytest" type="button" data-test="claude" aria-label="클로드 연결 테스트">테스트</button>
       </div>
+      <p class="keycard__test" id="ktest-claude" role="status" aria-live="polite" hidden></p>
       <p class="keycard__state" id="keystate-claude">아직 없음</p>
     </div>
 
-    <p class="keynote note" id="keyNote">키는 입력하는 즉시 저장됩니다. 무료 한도가 있는 Gemini부터 넣어 보세요.</p>
+    <p class="keynote note" id="keyNote">키는 붙여넣는 즉시 저장됩니다. <b>테스트</b>를 눌러(또는 Enter) 그 자리에서 연결을 확인하세요. 무료 한도가 있는 Gemini부터 넣어 보세요.</p>
   </section>
 
   <section class="drawer__sec">
@@ -332,7 +338,7 @@
     </ul>
   </section>
 
-  <p class="drawer__foot mono">ATELIER OFFICE · v2.1 · 저장: localStorage</p>
+  <p class="drawer__foot mono">ATELIER OFFICE · v2.2 · 저장: localStorage</p>
 </aside>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

@@ -167,7 +167,7 @@
     gemini: {
       id: 'gemini', label: '제미나이', provider: 'Google AI Studio', pickleId: 'butter', accent: '#C08A16',
       role: '자료·여행·정보 비교',
-      models: ['gemini-2.5-flash', 'gemini-flash-latest'],
+      models: ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'],
       system: [
         "너는 '제미나이'다 — 벨라의 AI 팀에서 자료·여행·정보 비교를 맡는다.",
         '맡은 일: 최신 정보 확인, 여행 일정·숙소·교통 비교, 선택지를 조건별로 정리.',
@@ -912,6 +912,13 @@
     $$('.roomnav button').forEach(b => b.addEventListener('click', () => goToRoom(b.dataset.goto)));
 
     document.addEventListener('keydown', e => {
+      /* Esc closes an open sheet even while typing in one of its fields */
+      const sheetOpen = el.drawer.classList.contains('is-open') || el.invite.classList.contains('is-open');
+      if (e.key === 'Escape' && sheetOpen) {
+        if (e.target.matches('input,textarea')) e.target.blur();
+        closeSheets();
+        return;
+      }
       if (e.target.matches('input,textarea')) return;
       const map = { '1': 'studio', '2': 'salon', '3': 'lab', '4': 'bar' };
       if (map[e.key]) { goToRoom(map[e.key]); return; }
@@ -982,7 +989,6 @@
   class AIFail extends Error {
     constructor(message, kind) { super(message); this.kind = kind || 'api'; }
   }
-
   async function postJSON(url, headers, body) {
     let res;
     try {
@@ -1012,12 +1018,17 @@
   function httpFail(r, ai) {
     const d = errDetail(r);
     const tail = d ? ' · ' + d : '';
-    if (r.status === 401 || r.status === 403) return new AIFail(`${ai.label} 키가 거부됐어요 (HTTP ${r.status}). 🔑 AI 키 설정에서 키를 다시 확인해 주세요.`, 'auth');
-    if (r.status === 400) return new AIFail(`${ai.label} 요청이 거부됐어요 (HTTP 400). 키가 올바른지 확인해 주세요.${tail}`, 'auth');
-    if (r.status === 404) return new AIFail(`${ai.label} 모델을 찾지 못했어요 (HTTP 404)${tail}`, 'model');
-    if (r.status === 429) return new AIFail(`${ai.label} 요청 한도를 넘었어요 (HTTP 429). 잠시 뒤 다시 보내 주세요.${tail}`, 'quota');
-    if (r.status === 503) return new AIFail(`${ai.label} 서버가 잠시 붐비네요 (HTTP 503). 곧 다시 보내 주세요.`, 'api');
-    return new AIFail(`${ai.label} 응답을 받지 못했어요 (HTTP ${r.status})${tail}`, 'api');
+    let msg, kind;
+    if (r.status === 401 || r.status === 403) { msg = `${ai.label} 키가 거부됐어요 (HTTP ${r.status}). 🔑 AI 키 설정에서 키를 다시 확인해 주세요.`; kind = 'auth'; }
+    else if (r.status === 400) { msg = `${ai.label} 요청이 거부됐어요 (HTTP 400). 키가 올바른지 확인해 주세요.${tail}`; kind = 'auth'; }
+    else if (r.status === 404) { msg = `${ai.label} 모델을 찾지 못했어요 (HTTP 404)${tail}`; kind = 'model'; }
+    else if (r.status === 429) { msg = `${ai.label} 요청 한도를 넘었어요 (HTTP 429). 잠시 뒤 다시 보내 주세요.${tail}`; kind = 'quota'; }
+    else if (r.status === 503) { msg = `${ai.label} 서버가 잠시 붐비네요 (HTTP 503). 곧 다시 보내 주세요.`; kind = 'api'; }
+    else { msg = `${ai.label} 응답을 받지 못했어요 (HTTP ${r.status})${tail}`; kind = 'api'; }
+    const err = new AIFail(msg, kind);
+    err.status = r.status;
+    err.detail = d;
+    return err;
   }
 
   async function callGemini(ai, key, prompt) {
@@ -1298,8 +1309,79 @@
   let keyTimer;
   function onKeyInput(id, value) {
     saveAIKey(id, value);
+    /* a result from an older key value is not about this key — drop it */
+    const t = testState[id];
+    if (t && t.key && t.key !== String(value == null ? '' : value).trim()) {
+      delete testState[id];
+      paintTest(id);
+    }
     clearTimeout(keyTimer);
     keyTimer = setTimeout(() => { updateKeyUI(); }, 160);
+  }
+
+  /* — 🔑 connection test (테스트 버튼 / Enter) — */
+  const TEST_PROMPT = '안녕, 한 단어로 OK만 답해.';
+  const testState = {};              /* { [aiId]: { tone, msg, key } } */
+  const CREDIT_RE = /insufficient[_ ]?quota|credit balance|billing|exceeded your current quota|quota exceeded|resource_exhausted|free_tier/i;
+  const BADKEY_RE = /api[_ ]?key[_ ]?invalid|api key not valid|incorrect api key|invalid api key|invalid x-api-key|authentication_error|invalid authentication/i;
+
+  function paintTest(id) {
+    const box = $('#ktest-' + id);
+    if (!box) return;
+    const t = testState[id];
+    if (!t) { box.hidden = true; box.className = 'keycard__test'; box.textContent = ''; return; }
+    box.hidden = false;
+    box.className = 'keycard__test is-' + t.tone;
+    box.textContent = t.msg;
+  }
+
+  function setTest(id, tone, msg, key) {
+    testState[id] = { tone, msg, key: key || '' };
+    paintTest(id);
+  }
+
+  /* one plain sentence for whatever the API said back */
+  function testResultText(id, err) {
+    const status = err && err.status;
+    const detail = String((err && (err.detail || err.message)) || '');
+    if (err && err.kind === 'net') return '❌ 브라우저 연결이 차단됐어요. 광고차단 확장이나 네트워크를 확인해 주세요.';
+    if (status === 402 || status === 429 || CREDIT_RE.test(detail)) {
+      return id === 'gemini'
+        ? '❌ 무료 요청 한도를 잠깐 넘었어요. 1분 뒤 다시 해보세요.'
+        : '❌ API 크레딧 잔액이 부족해요. (챗GPT/클로드 월 구독과 별도로 API 사이트에서 최소 $5 충전이 필요해요!)';
+    }
+    if (status === 401 || status === 403 || BADKEY_RE.test(detail)) {
+      return `❌ 키가 올바르지 않거나 권한이 없어요 (HTTP ${status || 401}). 키를 다시 복사해 보세요.`;
+    }
+    if (status === 404) return '❌ 연결은 됐는데 쓸 수 있는 모델을 찾지 못했어요 (HTTP 404). 잠시 뒤 다시 테스트해 보세요.';
+    return `❌ 연결에 실패했어요${status ? ' (HTTP ' + status + ')' : ''}. 잠시 뒤 다시 테스트해 보세요.`;
+  }
+
+  async function testAIKey(id) {
+    const ai = AI_TEAM[id];
+    const inp = $('#key-' + id);
+    if (inp) saveAIKey(id, inp.value);      /* trim + save what is in the box right now */
+    const key = aiKey(id);
+    const btn = $('.keytest[data-test="' + id + '"]');
+    if (!key) {
+      setTest(id, 'warn', '⚠️ 키를 먼저 붙여넣고 테스트해 주세요.');
+      if (inp) inp.focus();
+      return;
+    }
+    if (btn) { btn.disabled = true; btn.classList.add('is-busy'); btn.textContent = '확인 중'; }
+    setTest(id, 'busy', '⏳ 연결을 확인하고 있어요…', key);
+    updateKeyUI();
+    let err = null;
+    try { await callAI(id, TEST_PROMPT); } catch (e) { err = e; }
+    if (btn) { btn.disabled = false; btn.classList.remove('is-busy'); btn.textContent = '테스트'; }
+    if (!err) {
+      state.aiBad[id] = false;
+      setTest(id, 'ok', '✅ 연결 성공! 바로 쓰실 수 있어요.', key);
+    } else {
+      setTest(id, 'bad', testResultText(id, err), key);
+      state.aiBad[id] = err.kind === 'auth';
+    }
+    updateKeyUI();
   }
 
   function renderKeys() {
@@ -1308,6 +1390,9 @@
       if (input) { input.value = aiKey(id); input.type = 'password'; }
       const eye = $('.keyeye[data-eye="' + id + '"]');
       if (eye) { eye.classList.remove('is-on'); eye.textContent = '보기'; }
+      const btn = $('.keytest[data-test="' + id + '"]');
+      if (btn) { btn.disabled = false; btn.classList.remove('is-busy'); btn.textContent = '테스트'; }
+      paintTest(id);
     });
     updateKeyUI();
   }
@@ -1326,6 +1411,7 @@
 
   function setRailView(view) {
     state.railView = view === 'chat' ? 'chat' : 'inspector';
+    if (state.railView === 'chat') markAiHint();
     $$('.railtab').forEach(b => {
       const on = b.dataset.view === state.railView;
       b.classList.toggle('is-active', on);
@@ -1390,7 +1476,20 @@
       el.invite.hidden = true;
       el.drawer.hidden = true;
     }, 320);
+    /* once per session: point a first-time key holder at the AI panel */
+    if (readyAIs().length && !aiHintSeen()) {
+      setTimeout(() => {
+        if (!readyAIs().length || aiHintSeen()) return;
+        markAiHint();
+        toast(window.matchMedia('(max-width: 640px)').matches
+          ? 'AI 키가 준비됐어요 — 오른쪽 아래 [AI 오더] 버튼에서 바로 대화하세요'
+          : 'AI 키가 준비됐어요 — 오른쪽 [AI 오더 & 대화] 탭에서 바로 대화하세요');
+      }, 380);
+    }
   }
+
+  function aiHintSeen() { try { return sessionStorage.getItem('atelier.aiHint') === '1'; } catch (e) { return true; } }
+  function markAiHint() { try { sessionStorage.setItem('atelier.aiHint', '1'); } catch (e) { /* ignore */ } }
 
   /* ───────────────────────────── sync ───────────────────────────── */
 
@@ -1786,15 +1885,19 @@
       const inp = $('#key-' + id);
       if (!inp) return;
       inp.addEventListener('input', () => onKeyInput(id, inp.value));
+      inp.addEventListener('change', () => { saveAIKey(id, inp.value); updateKeyUI(); });
+      /* a paste lands after the event, so read the box on the next tick */
+      inp.addEventListener('paste', () => setTimeout(() => onKeyInput(id, inp.value), 0));
+      inp.addEventListener('blur', () => { saveAIKey(id, inp.value); updateKeyUI(); });
       inp.addEventListener('keydown', e => {
         if (e.key !== 'Enter') return;
         e.preventDefault();
         saveAIKey(id, inp.value);
-        inp.blur();
         updateKeyUI();
-        if (aiKey(id)) toast(`${AI_TEAM[id].label} 키를 이 브라우저에 저장했어요`);
+        testAIKey(id);            /* Enter = 저장하고 바로 연결 확인 */
       });
     });
+    $$('.keytest').forEach(b => b.addEventListener('click', () => testAIKey(b.dataset.test)));
     $$('.railtab').forEach(b => b.addEventListener('click', () => setRailView(b.dataset.view)));
     $$('.chatmode').forEach(b => b.addEventListener('click', () => {
       CHAT.target = b.dataset.target;
