@@ -118,14 +118,19 @@
   const uid = p => p + Math.random().toString(36).slice(2, 8);
 
   const CLIENT_ID = (() => {
-    let id = sessionStorage.getItem('atelier.client');
-    if (!id) { id = 'c' + Math.random().toString(36).slice(2, 9); sessionStorage.setItem('atelier.client', id); }
+    /* storage can be blocked (in-app browser, private mode) — never let that stop the studio */
+    let id = null;
+    try { id = sessionStorage.getItem('atelier.client'); } catch (e) { id = null; }
+    if (!id) {
+      id = 'c' + Math.random().toString(36).slice(2, 9);
+      try { sessionStorage.setItem('atelier.client', id); } catch (e) { /* ignore */ }
+    }
     return id;
   })();
 
   const store = {
     get(k, f) { try { const v = localStorage.getItem('atelier.' + k); return v ? JSON.parse(v) : f; } catch (e) { return f; } },
-    set(k, v) { try { localStorage.setItem('atelier.' + k, JSON.stringify(v)); } catch (e) { /* ignore */ } },
+    set(k, v) { try { localStorage.setItem('atelier.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
   };
 
   /* ───────────────────────────── AI team ─────────────────────────────
@@ -197,8 +202,18 @@
     const v = String(value == null ? '' : value).trim();
     const all = aiKeys();
     if (v) all[id] = v; else delete all[id];
-    store.set('aikeys', all);
+    const ok = store.set('aikeys', all);
     state.aiBad[id] = false;
+    if (!ok && v) warnNoStorage();
+    return ok;
+  }
+
+  /* a blocked localStorage (in-app browser, private mode) swallows keys silently */
+  let noStorageWarned = false;
+  function warnNoStorage() {
+    if (noStorageWarned) return;
+    noStorageWarned = true;
+    toast('이 브라우저가 저장을 막고 있어요 — 앱 안의 브라우저·시크릿 모드면 Chrome·Safari로 열어 주세요');
   }
 
   /* ───────────────────────────── character art ───────────────────────────── */
@@ -1360,11 +1375,13 @@
   async function testAIKey(id) {
     const ai = AI_TEAM[id];
     const inp = $('#key-' + id);
-    if (inp) saveAIKey(id, inp.value);      /* trim + save what is in the box right now */
+    const raw = inp ? String(inp.value || '').trim() : aiKey(id);
+    if (inp) saveAIKey(id, inp.value);   /* trim + save what is in the box right now */
     const key = aiKey(id);
     const btn = $('.keytest[data-test="' + id + '"]');
     if (!key) {
-      setTest(id, 'warn', '⚠️ 키를 먼저 붙여넣고 테스트해 주세요.');
+      if (raw) setTest(id, 'bad', '❌ 이 브라우저가 키 저장을 막고 있어요. 시크릿 모드나 앱 안의 브라우저라면 Chrome·Safari로 열어 주세요.');
+      else setTest(id, 'warn', '⚠️ 키를 먼저 붙여넣고 테스트해 주세요.');
       if (inp) inp.focus();
       return;
     }
