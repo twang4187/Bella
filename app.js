@@ -1374,6 +1374,8 @@
     let err = null;
     try { await callAI(id, TEST_PROMPT); } catch (e) { err = e; }
     if (btn) { btn.disabled = false; btn.classList.remove('is-busy'); btn.textContent = '테스트'; }
+    /* the box was edited while the request was out — that answer is about the old key */
+    if (aiKey(id) !== key) return;
     if (!err) {
       state.aiBad[id] = false;
       setTest(id, 'ok', '✅ 연결 성공! 바로 쓰실 수 있어요.', key);
