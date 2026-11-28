@@ -52,6 +52,12 @@ svg{display:block}
 .mono{font-family:var(--mono);font-size:9.5px;font-weight:500;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-64)}
 .mono--dim{color:var(--ink-34)}
 .note{font-size:11px;line-height:1.55;color:var(--ink-48);letter-spacing:0}
+/* 피클 앱 안에서 도는 피클(벨라·비비안)에게만 붙는 한 줄 — API 키가 없는 이유 */
+.note--pickle{
+  margin-top:9px;padding:6px 0 6px 9px;
+  border-left:2px solid rgba(44,74,140,.32);
+  font-size:10.5px;line-height:1.55;color:var(--cobalt);
+}
 
 /* ───────── STAGE ───────── */
 .stage{position:fixed;inset:0;overflow:hidden;background:#DED5C7}

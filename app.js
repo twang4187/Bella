@@ -51,8 +51,10 @@
     },
   };
 
-  /* The four AI teammates of the atelier. Each keeps its own status chip, current
-     task and speech lines, so it stays itself even when it wanders into another room.
+  /* The atelier's permanent members. Bella and Vivan are Pickles that run inside the
+     Pickle app itself (no API key); the three AI teammates answer through their own APIs.
+     Each keeps its own status chip, current task and speech lines, so it stays itself
+     even when it wanders into another room.
      sprite ids are the figurine art only — the figures themselves never change. */
   const DEFAULT_PICKLES = [
     {
@@ -61,6 +63,13 @@
       statuses: ['실행 담당'],
       tasks: ['메일·캘린더·예약·전화·피클 전달 처리 중', '메일함 확인하고 회신 초안 잡는 중', '캘린더 일정 맞추고 예약 확정 중', '전화 문의 받아서 결과 전달 중'],
       phrases: ['메일함이랑 캘린더는 제가 챙길게요.', '예약이나 전화 문의는 바로 움직일게요!'],
+    },
+    {
+      id: 'vivan', name: '비비안', glyph: 'ㅂ', color: 'ink', role: '세컨드 피클 · 당근·이어받기',
+      sprite: 'guest2', host: false, x: 55, y: 87.5, room: 'bar',
+      statuses: ['당근·협업'],
+      tasks: ['당근(Gimlet) 하트 감시 · 크레딧 이어받기 대기 중', '당근 하트 수 변동 확인 중', '벨라 님 크레딧 소진에 대비해 대기 중', '살롱 안건 이어받을 준비 중'],
+      phrases: ['당근 하트 변동은 제가 매일 챙길게요!', '벨라 님 크레딧 아끼실 수 있게 대기 중이에요.', '이어받을 일 있으면 언제든 불러 주세요.', '하트 수는 그대로예요 — 변동 생기면 바로 알려드릴게요.'],
     },
     {
       id: 'coral', name: '클로드', glyph: 'ㅋ', color: 'terracotta', role: '문구·거래·협상 정리',
@@ -581,10 +590,10 @@
     /* on the chat tab, picking a figure is also picking who answers */
     if (state.railView === 'chat') {
       const aid = aiOfPickle(state.pickles.find(p => p.id === id));
-      if (aid && aid !== CHAT.target) { CHAT.target = aid; updateChatTargetUI(); }
-    } else {
-      updateChatTargetUI();
+      if (aid && aid !== CHAT.target) CHAT.target = aid;
     }
+    /* 벨라·비비안처럼 API가 없는 피클을 골라도 안내 문구가 그 피클 것으로 바뀌게 */
+    updateChatTargetUI();
   }
 
   function current() {
@@ -620,6 +629,20 @@
     if (btn) btn.hidden = !hasOwn;
     const lbl = $('#photoBtn');
     if (lbl) lbl.textContent = photoOf(p) ? '사진 변경' : '사진 올리기';
+    /* Bella·비비안은 피클 앱 안에서 돌아가는 피클 — API 키 칸이 없는 이유를 그 자리에서 밝힌다 */
+    const pn = $('#inspPickleNote');
+    if (pn) {
+      const note = pickleNote(p);
+      pn.textContent = note;
+      pn.hidden = !note;
+    }
+  }
+
+  function pickleNote(p) {
+    if (!p) return '';
+    if (p.id === 'vivan') return '피클 앱 안에서 돌아가는 세컨드 피클이에요 — 외부 API 키가 필요 없어요. 당근(Gimlet) 하트 감시와 크레딧 이어받기를 맡아요.';
+    if (p.host) return '피클 앱 안에서 돌아가는 실행 총괄이에요 — 외부 API 키로 부르는 AI가 아니에요.';
+    return '';
   }
 
   /* ── 기본 안건 — 여행·워크로드 ──
@@ -1410,7 +1433,15 @@
       }
     }
     const bella = $('#chatBella');
-    if (bella) bella.hidden = !(current() && current().host);
+    if (bella) {
+      const c = current();
+      if (c && c.id === 'vivan') {
+        bella.innerHTML = '<b>비비안은 피클 앱 안에서 돌아가는 세컨드 피클이에요.</b> 외부 API 키가 필요 없어요 — 당근(Gimlet) 하트 감시와 벨라 님 크레딧 이어받기를 맡아요. 대화는 클로드 · 챗GPT · 제미나이에게 하세요.';
+      } else {
+        bella.innerHTML = '<b>벨라는 피클 앱 안에서 돌아가요.</b> 외부 API 키로 부르는 AI가 아니에요 — 클로드 · 챗GPT · 제미나이 중에서 골라 주세요.';
+      }
+      bella.hidden = !(c && (c.host || c.id === 'vivan'));
+    }
   }
 
   function updateKeyUI() {
@@ -2164,8 +2195,9 @@
       setFbStatus('ok', '연결됨 · 실시간 동기화');
     }
 
-    logEvent('합동 비서실 오픈 · 벨라 · 클로드 · 챗GPT · 제미나이, 네 명이 자리에 앉았어요');
+    logEvent('합동 비서실 오픈 · 벨라 · 비비안 · 클로드 · 챗GPT · 제미나이, 다섯 명이 자리에 앉았어요');
     setTimeout(() => { const h = state.pickles.find(p => p.host); if (h) say(h, pick(phrasesOf(h))); }, 2600);
+    setTimeout(() => { const v = state.pickles.find(p => p.id === 'vivan'); if (v) say(v, pick(phrasesOf(v))); }, 5600);
     setTimeout(() => { const c = state.pickles.find(p => p.id === 'coral'); if (c) say(c, pick(phrasesOf(c))); }, 7600);
     setTimeout(() => { const g = state.pickles.find(p => p.id === 'sage'); if (g) say(g, pick(phrasesOf(g))); }, 12600);
     setTimeout(() => { const m = state.pickles.find(p => p.id === 'butter'); if (m) say(m, pick(phrasesOf(m))); }, 17600);
