@@ -187,6 +187,36 @@
   };
   const AI_IDS = ['claude', 'openai', 'gemini'];
 
+  /* ───────────────────────────── 사전 정보 (세 AI 공통) ─────────────────────────────
+     아틀리에 오더는 클로드·챗GPT·제미나이 모두 이 배경을 안고 시작한다 — 벨라가
+     여행 계획과 진행 중인 일을 매번 다시 설명하지 않아도 되도록.
+     이 저장소는 공개 페이지다. 예약번호·주소·전화번호·생년월일·계정 같은 값은
+     여기에도, 안건 기본값에도 넣지 않는다. 일정과 결정할 것만 적는다. */
+  const BRIEF = [
+    '— 벨라의 사전 정보 (2026년 11월 28일 기준) —',
+    '아래는 벨라가 이미 정해 둔 배경이다. 오더마다 다시 설명해 달라고 하지 말고, 답에 도움이 될 때만 자연스럽게 꺼내 쓴다. 모르는 값은 지어내지 않는다.',
+    '',
+    '여행 · 2027년 5월 지중해 크루즈 & 바르셀로나 (어머니 동행, 5/11~25)',
+    '- 5/11~16 바르셀로나 5박 숙소 확정: 이비스 스타일즈 바르셀로나 센터, 트윈 2인·조식 포함.',
+    '- 5/16~23 버진 보이지 지중해 크루즈 7박(Resilient Lady). 잔금 마감 2027-01-16.',
+    '- 5/23~25 하선 후 2박 숙소 선정 대기 — 메리어트·힐튼·IHG·아코르 골드 혜택을 비교 중.',
+    '- 항공: 에어프랑스 5/11~25 프리미엄 이코노미 2인 발권 완료. 어머니 스카이패스 영문명 변경 뒤 항공사 연동 재확인 대기. 출국·귀국 30시간 전 비즈니스 유료 업그레이드 가격 확인 예정.',
+    '',
+    '이번 주 · 오늘',
+    '- 11/28(토) 저녁 외식 미정: 스시야 도산대로점 vs 웨스틴조선 스시조 — 예약 여부 최종 확인 필요.',
+    '- 12/8(화) 신사 시술: 12:30 에이브 다이어트 센터(A씬 팔 주사) → 14:00 셀365웰의원(리쥬란). 치과 실손 청구는 심사 중.',
+    '- 12월 초 속초 세컨하우스 방문(어머니 동행): 플리스 담요 도착 시점 확인 필요. 봄 울릉도 배편은 2월에 오픈 확인 예정.',
+    '',
+    '일 · 정산',
+    '- 옐로우레이디버드 1인 사업체 운영. 페이팔 보류금 해제 확인(12/1 예정).',
+    '- 당근 판매 하트 변동 알림은 매일 10:30, 변동이 있을 때만. 쿠팡 리뷰 톤은 친근 + 약간 장난기.',
+    '',
+    '예약번호·주소·전화번호·생년월일 같은 민감 정보는 알지 못한다. 필요하면 지어내지 말고 [확인 필요]로 표시한다.',
+  ].join('\n');
+
+  /* 역할 프롬프트 뒤에 사전 정보를 붙인 시스템 프롬프트 */
+  const systemFor = id => (AI_TEAM[id] ? AI_TEAM[id].system + '\n\n' + BRIEF : '');
+
   function aiKeys() {
     const v = store.get('aikeys', {});
     return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
@@ -592,6 +622,79 @@
     if (lbl) lbl.textContent = photoOf(p) ? '사진 변경' : '사진 올리기';
   }
 
+  /* ── 기본 안건 — 여행·워크로드 ──
+     보드가 비어 있거나 지난 기본 안건만 들어 있으면 벨라의 지금 계획으로 새로 깐다.
+     벨라가 직접 올린 안건이 하나라도 있으면 그 보드는 손대지 않는다. */
+  const AGENDA_VERSION = 'trip-workload-2026-11-28';
+  const AGENDA_SEED = [
+    {
+      head: '2027년 5월 지중해 크루즈 & 바르셀로나 (어머니 동행 · 5/11~25)',
+      body: '5/11~16 이비스 스타일즈 바르셀로나 센터 5박 확정 · 5/16~23 버진 보이지 크루즈 · 5/23~25 하선 후 2박 숙소 선정 대기 (메리어트·힐튼·IHG·아코르 골드)',
+    },
+    {
+      head: '바르셀로나 항공 마일리지 & 업그레이드',
+      body: '어머니 스카이패스 영문명 변경 후 항공사 연동 재확인 대기 · 출국·귀국 30시간 전 비즈니스 유료 업그레이드 가격 확인 예정',
+    },
+    {
+      head: '11/28(토) 오늘 저녁 외식 결정',
+      body: '스시야 도산대로점 vs 웨스틴조선 스시조 — 예약 여부 최종 확인',
+    },
+    {
+      head: '12/8(화) 신사 시술 & 실손 청구',
+      body: '12:30 에이브 다이어트 센터(A씬 팔 주사) → 14:00 셀365웰의원(리쥬란) · 기존 치과 실손 청구 심사 중',
+    },
+    {
+      head: '12월 초 속초 세컨하우스 & 배송 확인',
+      body: '속초행 플리스 담요 도착 시점 확인 · 봄 울릉도 배편 오픈은 2월에 확인 예정',
+    },
+    {
+      head: '사업 · 판매 & 정산 관리',
+      body: '페이팔 보류금 해제 확인(12/1 예정) · 당근 하트 변동 알림(매일 10:30, 변동 시에만) · 쿠팡 리뷰 톤 유지(친근 + 장난기)',
+    },
+  ];
+
+  function seedAgenda() {
+    if (store.get('agendaSeed', null) === AGENDA_VERSION) return;
+    const all = Object.values(state.notes || {});
+    const own = all.filter(n => !n.seed);
+    store.set('agendaSeed', AGENDA_VERSION);
+    if (own.length) return;      /* 직접 쓴 안건이 있는 보드는 그대로 둔다 */
+    state.notes = {};
+    const base = Date.now();
+    AGENDA_SEED.forEach((item, i) => {
+      const id = 'seed-' + (i + 1);
+      state.notes[id] = {
+        id,
+        text: item.head + '\n' + item.body,
+        author: state.config.hostName || '벨라',
+        at: base - i * 60000,
+        seed: AGENDA_VERSION,
+      };
+    });
+    store.set('notes', state.notes);
+  }
+
+  /* 안건을 누르면 AI 오더 창에 그 안건이 올라간다 */
+  function noteToOrder(id) {
+    const n = state.notes[id];
+    if (!n) return;
+    const head = String(n.text).split('\n')[0];
+    const order = `안건 · ${head}\n이 안건을 이어서 도와줘.`;
+    const input = $('#chatInput');
+    const rail = $('.rail');
+    if (rail) rail.classList.add('is-open');
+    setRailView('chat');
+    if (input) {
+      const cur = input.value.trim();
+      input.value = cur ? cur + '\n안건 · ' + head : order;
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
+    toast('안건을 AI 오더에 올렸어요');
+    const panel = $('#chatPanel');
+    if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
   function renderNotes() {
     const list = Object.values(state.notes).sort((a, b) => b.at - a.at);
     el.agendaCount.textContent = String(list.length).padStart(2, '0');
@@ -601,10 +704,16 @@
       el.notes.innerHTML = list.map(n => `
         <li data-id="${esc(n.id)}">
           <time>${hhmm(n.at)}</time>
-          <span class="ntext">${esc(n.text)}<span class="nwho">${esc(n.author || '벨라')}</span></span>
+          <span class="ntext${String(n.text).includes('\n') ? ' is-multi' : ''}" data-note="${esc(n.id)}" role="button" tabindex="0" title="AI 오더로 보내기">${esc(n.text)}<span class="nwho">${esc(n.author || '벨라')}</span></span>
           <button class="ndel" title="삭제" data-del="${esc(n.id)}">×</button>
         </li>`).join('');
       $$('.ndel', el.notes).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); removeNote(b.dataset.del); }));
+      $$('.ntext', el.notes).forEach(t => {
+        t.addEventListener('click', () => noteToOrder(t.dataset.note));
+        t.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); noteToOrder(t.dataset.note); }
+        });
+      });
     }
   }
 
@@ -682,7 +791,10 @@
     lines.push('');
     lines.push(`## 살롱 의제 (${notes.length})`);
     if (!notes.length) lines.push('- (아직 없음)');
-    notes.forEach((n, i) => lines.push(`${i + 1}. ${hhmm(n.at)} · ${n.text} — ${n.author}`));
+    notes.forEach((n, i) => lines.push(`${i + 1}. ${hhmm(n.at)} · ${String(n.text).replace(/\s*\n\s*/g, ' · ')} — ${n.author}`));
+    lines.push('');
+    lines.push('## 사전 정보 (여행·워크로드)');
+    lines.push(BRIEF);
     lines.push('');
     lines.push('---');
     lines.push('위 내용을 이어서 정리해줘. (합동 비서실 웹앱에서 내보냄)');
@@ -1046,12 +1158,12 @@
     return err;
   }
 
-  async function callGemini(ai, key, prompt) {
+  async function callGemini(ai, key, prompt, system) {
     let last = null;
     for (const model of ai.models) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
       const body = {
-        system_instruction: { parts: [{ text: ai.system }] },
+        system_instruction: { parts: [{ text: system || ai.system }] },
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
         generationConfig: { temperature: 0.75, maxOutputTokens: 1400, thinkingConfig: { thinkingBudget: 0 } },
       };
@@ -1076,14 +1188,14 @@
     throw httpFail(last, ai);
   }
 
-  async function callOpenAI(ai, key, prompt) {
+  async function callOpenAI(ai, key, prompt, system) {
     let last = null;
     for (const model of ai.models) {
       const r = await postJSON('https://api.openai.com/v1/chat/completions',
         { Authorization: 'Bearer ' + key },
         {
           model,
-          messages: [{ role: 'system', content: ai.system }, { role: 'user', content: prompt }],
+          messages: [{ role: 'system', content: system || ai.system }, { role: 'user', content: prompt }],
           temperature: 0.75,
           max_tokens: 1400,
         });
@@ -1097,7 +1209,7 @@
     throw httpFail(last, ai);
   }
 
-  async function callClaude(ai, key, prompt) {
+  async function callClaude(ai, key, prompt, system) {
     let last = null;
     for (const model of ai.models) {
       const r = await postJSON('https://api.anthropic.com/v1/messages',
@@ -1106,7 +1218,7 @@
           'anthropic-version': '2023-06-01',
           'anthropic-dangerous-direct-browser-access': 'true',
         },
-        { model, max_tokens: 1400, temperature: 0.75, system: ai.system, messages: [{ role: 'user', content: prompt }] });
+        { model, max_tokens: 1400, temperature: 0.75, system: system || ai.system, messages: [{ role: 'user', content: prompt }] });
       if (r.status === 404) { last = r; continue; }
       if (!r.ok) throw httpFail(r, ai);
       const blocks = ((r.json || {}).content) || [];
@@ -1117,14 +1229,16 @@
     throw httpFail(last, ai);
   }
 
-  async function callAI(id, prompt) {
+  async function callAI(id, prompt, opts) {
     const ai = AI_TEAM[id];
     if (!ai) throw new AIFail('알 수 없는 AI예요', 'nokey');
     const key = aiKey(id);
     if (!key) throw new AIFail(`${ai.label} 키가 아직 없어요. 🔑 AI 키 설정에서 넣어 주세요.`, 'nokey');
-    if (id === 'gemini') return callGemini(ai, key, prompt);
-    if (id === 'openai') return callOpenAI(ai, key, prompt);
-    return callClaude(ai, key, prompt);
+    /* 키 확인용 한마디에는 사전 정보를 싣지 않는다 — 테스트는 가볍고 빠르게 */
+    const system = (opts && opts.brief === false) ? ai.system : systemFor(id);
+    if (id === 'gemini') return callGemini(ai, key, prompt, system);
+    if (id === 'openai') return callOpenAI(ai, key, prompt, system);
+    return callClaude(ai, key, prompt, system);
   }
 
   /* — chat feed — */
@@ -1389,7 +1503,7 @@
     setTest(id, 'busy', '⏳ 연결을 확인하고 있어요…', key);
     updateKeyUI();
     let err = null;
-    try { await callAI(id, TEST_PROMPT); } catch (e) { err = e; }
+    try { await callAI(id, TEST_PROMPT, { brief: false }); } catch (e) { err = e; }
     if (btn) { btn.disabled = false; btn.classList.remove('is-busy'); btn.textContent = '테스트'; }
     /* the box was edited while the request was out — that answer is about the old key */
     if (aiKey(id) !== key) return;
@@ -2027,6 +2141,7 @@
 
   function boot() {
     restore();
+    seedAgenda();
     clock();
     buildZones();
     layoutStage();
